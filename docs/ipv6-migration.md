@@ -36,8 +36,10 @@ OVH stays the registrar.
 
 ## 2. Create the host
 
-Decide first whether Postgres gets its own EBS volume (#186): it is easier now
-than after the data is there. This Terraform keeps it on the root disk.
+The Postgres data stays on the root disk, without an EBS volume of its own: the
+database is small, and a dump and restore is enough for the rare host change.
+`prevent_destroy` stops Terraform from deleting the instance, but the AWS
+console still can, and the data would go with it.
 
 ```bash
 cd terraform/server && terraform plan   # must only add; aws_instance.this unchanged

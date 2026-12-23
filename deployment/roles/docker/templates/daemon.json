@@ -1,0 +1,18 @@
+{
+{% if ipv6_only | bool %}
+  "ipv6": true,
+  "fixed-cidr-v6": "{{docker_bridge_ipv6_subnet}}",
+  "experimental": true,
+  "ip6tables": true,
+{% endif %}
+  "log-driver": "awslogs",
+  "log-opts": {
+    "awslogs-region": "eu-west-1",
+{% if ipv6_only | bool %}
+    "awslogs-endpoint": "https://logs.eu-west-1.api.aws",
+{% endif %}
+    "awslogs-group": "geekattitude",
+    "awslogs-create-group": "false",
+    "tag": "{{ '{{.Name}}' }}"
+  }
+}

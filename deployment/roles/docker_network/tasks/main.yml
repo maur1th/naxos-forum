@@ -4,5 +4,7 @@
      name: "{{item}}"
      driver: bridge
      state: present
+     enable_ipv6: "{{ true if ipv6_only | bool else omit }}"
+     ipam_config: "{{ [{'subnet': ipv6_subnets[item]}] if ipv6_only | bool else omit }}"
   with_items: "{{networks}}"
 ...

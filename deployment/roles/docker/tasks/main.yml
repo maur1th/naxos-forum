@@ -1,16 +1,42 @@
 ---
+# --ignore-installed: on Amazon Linux 2023, pip would otherwise uninstall the
+# urllib3 RPM and break the system's aws command.
 - name: install docker pip dependency
   pip:
     name: docker
     state: latest
+    extra_args: "{{ '--ignore-installed' if ansible_python.version.major == 3 else omit }}"
 
 - name: install docker
   yum:
     name:
       - docker
 
+# Docker turns on IPv6 forwarding, and systemd-networkd then ignores router
+# advertisements by default: the host would lose its IPv6 route.
+- name: keep accepting IPv6 router advertisements
+  when: ipv6_only | bool
+  block:
+    - name: create systemd-networkd drop-in directory
+      file:
+        state: directory
+        path: "{{networkd_dropin_dir}}"
+    - name: install systemd-networkd drop-in
+      copy:
+        content: |
+          [Network]
+          IPv6AcceptRA=yes
+        dest: "{{networkd_dropin_dir}}/50-accept-ra.conf"
+      register: accept_ra
+    - name: reload systemd-networkd
+      command: networkctl reload
+      when: accept_ra is changed
+  vars:
+    networkd_dropin_dir: "/etc/systemd/network/70-{{ansible_default_ipv4.interface}}.network.d"
+
+# "experimental" is what allows ip6tables before Docker 27.
 - name: install daemon.json
-  copy:
+  template:
     src: daemon.json
     dest: /etc/docker/daemon.json
     owner: root
@@ -23,4 +49,19 @@
     name: docker
     state: started
     enabled: yes
+
+- name: make containers fall back to IPv6 at once
+  when: ipv6_only | bool
+  block:
+    - name: install docker-reject-ipv4 service
+      template:
+        src: docker-reject-ipv4.service
+        dest: /etc/systemd/system/docker-reject-ipv4.service
+      register: reject_ipv4
+    - name: enable and start docker-reject-ipv4
+      systemd:
+        name: docker-reject-ipv4
+        daemon_reload: yes
+        enabled: yes
+        state: "{{ 'restarted' if reject_ipv4 is changed else 'started' }}"
 ...

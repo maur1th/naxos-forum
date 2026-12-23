@@ -7,7 +7,14 @@
   yum:
     name:
       - htop
-      - python2-pip
+      - cronie  # not preinstalled on Amazon Linux 2023
+      - "python{{ansible_python.version.major}}-pip"
+
+- name: enable and start cron
+  service:
+    name: crond
+    state: started
+    enabled: yes
 
 # Keep the 8 GB root volume from filling up
 - name: cap systemd journal size

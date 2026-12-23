@@ -1,0 +1,12 @@
+# The IPv6-only Amazon Linux 2023 host (docs/ipv6-migration.md). Use it with:
+#   NAXOS_INVENTORY=hosts-ipv6 deployment/run-playbook.sh playbook.yml ...
+# The host keeps the site's name (nginx and Django use inventory_hostname).
+# SSH goes to a separate DNS name, because Cloudflare's proxy does not carry it.
+[app]
+geekattitude.org ansible_host=origin.geekattitude.org
+
+[app:vars]
+ansible_python_interpreter=/usr/bin/python3
+ansible_user=ec2-user
+debug_mode=False
+ipv6_only=True

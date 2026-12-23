@@ -1,0 +1,7 @@
+---
+domains:
+
+# Cloudflare API token with the Zone / DNS / Edit permission on this zone only.
+# Set it, vaulted, in group_vars/app.yml.
+dns_cloudflare_api_token:
+...

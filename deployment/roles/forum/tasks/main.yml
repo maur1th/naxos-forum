@@ -62,6 +62,9 @@
       DB_USER: "{{db_user}}"
       DB_PASSWORD: "{{db_password}}"
       AWS_STORAGE_BUCKET_NAME: "{{aws_storage_bucket_name}}"
+      # S3's default endpoint has no IPv6 address, the dualstack one does
+      AWS_DEFAULT_REGION: eu-west-1
+      AWS_USE_DUALSTACK_ENDPOINT: "true"
       EMAIL_HOST: "{{email_host}}"
       EMAIL_PORT: "{{email_port}}"
       SERVER_EMAIL: "{{server_email}}"  # email address to use

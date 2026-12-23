@@ -54,3 +54,9 @@ resource "aws_iam_role_policy" "permissions" {
   role   = aws_iam_role.this.id
   policy = data.aws_iam_policy_document.permissions.json
 }
+
+# Lets the budget page be filled in from the AWS invoices, from the host.
+resource "aws_iam_role_policy_attachment" "billing_read_only" {
+  role       = aws_iam_role.this.name
+  policy_arn = "arn:aws:iam::aws:policy/AWSBillingReadOnlyAccess"
+}

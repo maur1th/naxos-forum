@@ -24,6 +24,9 @@ class CachedAuthorModel(models.Model):
 
     @property
     def cached_author(self):
+        # Reuse the author when the queryset already joined it
+        if type(self).author.is_cached(self):
+            return self.author
         author = cache.get('user/{}'.format(self.author_id))
         if not author:
             author = ForumUser.objects.get(pk=self.author_id)
@@ -183,6 +186,11 @@ class Post(CachedAuthorModel):
         ordering = ["pk"]
         # Permit thread.posts.latest in template
         get_latest_by = "created"
+        indexes = [
+            # Latest post per author (members list)
+            models.Index(fields=['author', '-created'],
+                         name='forum_post_author_created_idx'),
+        ]
 
     def __str__(self):
         return "{:s}: {:d}".format(self.author.username, self.pk)

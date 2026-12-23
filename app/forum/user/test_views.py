@@ -35,6 +35,27 @@ class AnonymousAccessTests(TestCase):
                     response['Location'])
 
 
+class LogoutTests(TestCase):
+
+    def test_logout_form_in_navbar_logs_out(self):
+        member = ForumUser.objects.create_user(
+            username='leaver', email='leaver@test.com', password='top_secret')
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(member)
+        logout_url = reverse('user:logout')
+
+        page = client.get(reverse('user:members'))
+        self.assertContains(
+            page, f'<form id="logout-form" method="post" action="{logout_url}"')
+        # Django 5 answers 405 to GET, so no plain link may point there.
+        self.assertNotContains(page, f'href="{logout_url}"')
+
+        response = client.post(logout_url, {
+            'csrfmiddlewaretoken': client.cookies['csrftoken'].value})
+        self.assertRedirects(response, reverse('user:login'))
+        self.assertNotIn('_auth_user_id', client.session)
+
+
 class MemberPagesTests(TestCase):
 
     def setUp(self):

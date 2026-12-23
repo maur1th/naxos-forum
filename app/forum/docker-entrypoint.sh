@@ -13,5 +13,6 @@ else
     python3 manage.py migrate --noinput
     exec gunicorn naxos.wsgi:application \
         --workers $WORKERS \
-        --bind :5000
+        --bind :5000 \
+        --no-control-socket
 fi

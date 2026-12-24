@@ -167,6 +167,8 @@ DATABASES = {
         "HOST": os.environ.get("DB_HOST", "db"),
         "PORT": os.environ.get("DB_PORT", 5432),
         "CONN_MAX_AGE": None,
+        # Reconnect if Postgres restarted since the last request
+        "CONN_HEALTH_CHECKS": True,
     }
 }
 

@@ -38,11 +38,31 @@
     // Smiley-related js
     $('#all-smileys-panel').removeClass("col-xs-12").addClass("col-xs-5");
     // Poll-related js
-    $('div:regex(id,^div_id_choices-[2-9])').hide();
+    var $optionalChoices = $('div:regex(id,^div_id_choices-[2-9])').hide();
+    // Show the optional choices up to the last filled one, so that none is
+    // hidden after a validation error or when coming back from the preview
+    function showFilledChoices() {
+        var last = -1;
+        $optionalChoices.each(function(index) {
+            if ($(this).find('input').val()) {
+                last = index;
+            }
+        });
+        if (last >= 0) {
+            $optionalChoices.slice(0, last + 1).attr("data-hidden", true).show();
+            $('#less').removeAttr("disabled");
+            if (last === $optionalChoices.length - 1) {
+                $('#more').attr("disabled", "true");
+            }
+        }
+    }
     $('label:regex(for,^id_choices)').text(function(index) {
         return "Choix " + (index + 1);
     });
     $('#less').attr("disabled", "true");
+    showFilledChoices();
+    // The browser restores the fields after this script has run
+    $(window).on('pageshow', showFilledChoices);
 
     $('#more').click(function() {
         var $firstHiddenChoice = $("div[id^='div_id_choices']:hidden:first");
@@ -63,6 +83,8 @@
     $('#less').click(function() {
         var $lastUnhiddenChoice = $("div[data-hidden=true]:last");
         $lastUnhiddenChoice.hide();
+        // A hidden field is still submitted: empty it
+        $lastUnhiddenChoice.find('input').val('');
         $lastUnhiddenChoice.attr("data-hidden", false);
         $lastUnhiddenChoice = $("div[data-hidden=true]");
         if (!$lastUnhiddenChoice.length) {

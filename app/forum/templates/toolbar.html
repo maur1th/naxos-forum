@@ -101,18 +101,19 @@
 </div>
 <br>
 <script>
-    function wrapText($textArea, openTag, closeTag, custCursor) {
-        var len = $textArea.val().length;
+    function wrapText($textArea, openTag, closeTag, caretOffset) {
         var start = $textArea[0].selectionStart;
         var end = $textArea[0].selectionEnd;
         var selectedText = $textArea.val().substring(start, end);
-        var replacement = openTag + selectedText + closeTag;
-        $textArea.val($textArea.val().substring(0, start) + replacement + $textArea.val().substring(end, len));
-        if(!selectedText || custCursor){
-            return start + openTag.length;
+        var caret;
+        if(caretOffset !== undefined) {
+            caret = start + caretOffset;
+        } else if(!selectedText) {
+            caret = start + openTag.length;
         } else {
-            return end+openTag.length+closeTag.length;
-        };
+            caret = end + openTag.length + closeTag.length;
+        }
+        replaceSelection($textArea, openTag + selectedText + closeTag, caret);
     };
     $('#colorpicker').colorpicker().on('changeColor', function(ev) {
         var color = ev.color.toHex();
@@ -122,8 +123,7 @@
     $('#colorpicker-apply').click(function() {
         var color = $(this).data("color");
         var $text = $("textarea[id$='content_plain']");
-        var caret = wrapText($text, "[color="+color+"]", "[/color]");
-        scrollToPosition($text, caret);
+        wrapText($text, "[color="+color+"]", "[/color]");
     });
     $('*:regex(id,^toolbar-)').click(function() {
         var tags = {
@@ -153,20 +153,20 @@
         var m = this.id.match(/toolbar-([\w|-]+)/)[1];
         var $text = $("textarea[id$='content_plain']");
         if(m in tags) {
-            var caret = wrapText($text, "["+tags[m]+"]", "[/"+tags[m]+"]");
+            wrapText($text, "["+tags[m]+"]", "[/"+tags[m]+"]");
         } else if(m in equalTags) {
             tags = equalTags;
-            var caret = wrapText($text, "["+tags[m]+"=]", "[/"+tags[m]+"]", true) - 1;
+            // Leave the caret after the equal sign
+            wrapText($text, "["+tags[m]+"=]", "[/"+tags[m]+"]", tags[m].length + 2);
         } else if(m in listTags) {
             tags = listTags;
-            var caret = wrapText($text, tags[m][0], tags[m][1]);
+            wrapText($text, tags[m][0], tags[m][1]);
         } else if(m in fontTags) {
             tags = fontTags;
             var attr = $(this).data("alt");
-            var caret = wrapText($text, "["+tags[m]+"="+attr+"]", "[/"+tags[m]+"]");
+            wrapText($text, "["+tags[m]+"="+attr+"]", "[/"+tags[m]+"]");
         } else {
             return;
         };
-        scrollToPosition($text, caret);
     });
 </script>

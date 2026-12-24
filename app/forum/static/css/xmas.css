@@ -1,0 +1,33 @@
+/* Santa hats on smileys. Loaded by base.html from December 1st to January 6th.
+   One rule per file in img/xmas/smileys; the post HTML itself never changes. */
+.smiley[src$="/img/smileys/arf.gif"] { content: url("../img/xmas/smileys/arf.gif"); }
+.smiley[src$="/img/smileys/banane.gif"] { content: url("../img/xmas/smileys/banane.gif"); }
+.smiley[src$="/img/smileys/beu.gif"] { content: url("../img/xmas/smileys/beu.gif"); }
+.smiley[src$="/img/smileys/bof.gif"] { content: url("../img/xmas/smileys/bof.gif"); }
+.smiley[src$="/img/smileys/colere.gif"] { content: url("../img/xmas/smileys/colere.gif"); }
+.smiley[src$="/img/smileys/dent1.gif"] { content: url("../img/xmas/smileys/dent1.gif"); }
+.smiley[src$="/img/smileys/dent2.gif"] { content: url("../img/xmas/smileys/dent2.gif"); }
+.smiley[src$="/img/smileys/fuck1.gif"] { content: url("../img/xmas/smileys/fuck1.gif"); }
+.smiley[src$="/img/smileys/fuck2.gif"] { content: url("../img/xmas/smileys/fuck2.gif"); }
+.smiley[src$="/img/smileys/green.gif"] { content: url("../img/xmas/smileys/green.gif"); }
+.smiley[src$="/img/smileys/gum.gif"] { content: url("../img/xmas/smileys/gum.gif"); }
+.smiley[src$="/img/smileys/hard.gif"] { content: url("../img/xmas/smileys/hard.gif"); }
+.smiley[src$="/img/smileys/heu.gif"] { content: url("../img/xmas/smileys/heu.gif"); }
+.smiley[src$="/img/smileys/kc.gif"] { content: url("../img/xmas/smileys/kc.gif"); }
+.smiley[src$="/img/smileys/kimouss.gif"] { content: url("../img/xmas/smileys/kimouss.gif"); }
+.smiley[src$="/img/smileys/ko.gif"] { content: url("../img/xmas/smileys/ko.gif"); }
+.smiley[src$="/img/smileys/lol.gif"] { content: url("../img/xmas/smileys/lol.gif"); }
+.smiley[src$="/img/smileys/love1.gif"] { content: url("../img/xmas/smileys/love1.gif"); }
+.smiley[src$="/img/smileys/love2.gif"] { content: url("../img/xmas/smileys/love2.gif"); }
+.smiley[src$="/img/smileys/maboul.gif"] { content: url("../img/xmas/smileys/maboul.gif"); }
+.smiley[src$="/img/smileys/mmm.gif"] { content: url("../img/xmas/smileys/mmm.gif"); }
+.smiley[src$="/img/smileys/-o.gif"] { content: url("../img/xmas/smileys/-o.gif"); }
+.smiley[src$="/img/smileys/pfff.gif"] { content: url("../img/xmas/smileys/pfff.gif"); }
+.smiley[src$="/img/smileys/prie.gif"] { content: url("../img/xmas/smileys/prie.gif"); }
+.smiley[src$="/img/smileys/respect.gif"] { content: url("../img/xmas/smileys/respect.gif"); }
+.smiley[src$="/img/smileys/salut.gif"] { content: url("../img/xmas/smileys/salut.gif"); }
+.smiley[src$="/img/smileys/siffle.gif"] { content: url("../img/xmas/smileys/siffle.gif"); }
+.smiley[src$="/img/smileys/smile.gif"] { content: url("../img/xmas/smileys/smile.gif"); }
+.smiley[src$="/img/smileys/special-meh.gif"] { content: url("../img/xmas/smileys/special-meh.gif"); }
+.smiley[src$="/img/smileys/special-smile.gif"] { content: url("../img/xmas/smileys/special-smile.gif"); }
+.smiley[src$="/img/smileys/vv.gif"] { content: url("../img/xmas/smileys/vv.gif"); }

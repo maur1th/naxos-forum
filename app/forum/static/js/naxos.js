@@ -13,15 +13,18 @@ var matchParams = match[3].split(','),
 return regex.test(jQuery(elem)[attr.method](attr.property));
 };
 
-// Scroll to caret position in a text field
-function scrollToPosition($textarea, caret) {
-    var text = $textarea.val();
-    var textBeforePosition = text.substring(0, caret);
-    $textarea.blur();
-    $textarea.val(textBeforePosition);
-    $textarea.focus();
-    $textarea.val(text);
-    $textarea[0].setSelectionRange(caret, caret);
+// Replace the selection of a text field, then move the caret and scroll to it.
+// execCommand is deprecated but it is the only way to keep the undo history.
+function replaceSelection($textarea, text, caret) {
+    var el = $textarea[0];
+    el.focus();
+    if (!document.execCommand('insertText', false, text)) {
+        el.setRangeText(text);
+    }
+    el.setSelectionRange(caret, caret);
+    // Focusing again scrolls to the caret
+    el.blur();
+    el.focus();
 }
 
 // Document ready jquery
@@ -88,38 +91,22 @@ $(document).ready(function (){
     trigger: 'focus',
     placement: 'bottom',
   });
+  var fullEditorUrl = $('#full-editor-link').attr('href');
   $(document).on('click', '.send-pm', function () {
     var user = $(this).parents('div.popover').siblings('a.author');
     var user_id = user.attr('data-id');
     var user_name = user.text();
     $('#pmModal').text('Envoyer un message privé à ' + user_name);
     $('.modal-content #id_recipient').attr('value', user_id);
-    $('#full-editor-link').attr(
-      'href', $('#full-editor-link').attr('href') + '/' + user_id);
+    $('#full-editor-link').attr('href', fullEditorUrl + '/' + user_id + '/');
   });
 
-  // Ensure presentation is ok while spoiler animation is playing
   // Give spoiler tags unique ids and hyperlink adresses
   $('div[id^=\'spoiler-panel\']').attr('id', function (index) {
     return 'spoiler-panel-' + (index+1);
   });
   $('a[href^=\'#spoiler-panel\']').attr('href', function (index) {
     return '#spoiler-panel-' + (index+1);
-  });
-  $('a[href^=\'#spoiler-panel-\']').click(function () {
-    let $spoiler = $(this);
-    var spoiler_anim = setInterval(function () {
-      let $container = $spoiler.parents('.spoiler-container');
-      $container.children('div[id^=\'spoiler-panel-\']')
-        .on('shown.bs.collapse', function () {
-          clearInterval(spoiler_anim);
-      });
-      $container.children('div[id^=\'spoiler-panel-\']')
-        .on('hidden.bs.collapse', function () {
-          clearInterval(spoiler_anim);
-      });
-      let $row = $spoiler.parents('.row');
-    }, 20);
   });
 });
 

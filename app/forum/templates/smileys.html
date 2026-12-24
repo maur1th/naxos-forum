@@ -220,15 +220,11 @@
     });
     // Add smileys to message
     function insertSmiley($textArea, smiley) {
-        var len = $textArea.val().length;
         var start = $textArea[0].selectionStart;
-        var end = $textArea[0].selectionEnd;
-        $textArea.val($textArea.val().substring(0, start) + " " + smiley + $textArea.val().substring(end, len));
-        return start + smiley.length + 1;
+        replaceSelection($textArea, " " + smiley, start + smiley.length + 1);
     };
     $('span.fake-link > img.smiley').click(function() {
         var $text = $("textarea[id$='content_plain']");
-        var caret = insertSmiley($text, $(this).attr("alt"));
-        scrollToPosition($text, caret);
+        insertSmiley($text, $(this).attr("alt"));
     });
 </script>

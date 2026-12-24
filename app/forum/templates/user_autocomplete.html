@@ -1,4 +1,5 @@
 {# https://github.com/knadh/floatype.js/tree/master #}
+{# Patched locally: the caret mirror is built with text nodes, not innerHTML (XSS). Keep this when updating. #}
 {% load static %}
 <style>
 .floatype {
@@ -24,7 +25,7 @@
 </style>
 {{ users|json_script:"mention-users" }}
 <script type="module">
-    import { floatype } from '{% static 'js/floatype.min.js' %}';
+    import { floatype } from '{% static 'js/floatype.min.js' %}?v=2';
 
     // document.querySelector("textarea").value = "";
 
@@ -49,16 +50,5 @@
         });
     }
 
-    window._fl = bind();
-
-    document.querySelector("button").onclick = (e) => {
-        if (window._fl) {
-            window._fl.unbind();
-            window._fl = null;
-        } else {
-            window._fl = bind();
-        }
-
-        document.querySelector("textarea").focus();
-    }
+    bind();
 </script>

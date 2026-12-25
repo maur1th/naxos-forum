@@ -23,9 +23,13 @@ REMOVED = "[i]Message supprimé[/i]"
 MIN_MATCH_LENGTH = 20
 
 QUOTE_TAG = re.compile(r"\[(/?)quote((?:[\s=:][^\]]*)?)\]", re.IGNORECASE)
-# "[b]@name a dit :[/b]", see QuotePost (older posts have no @)
+# "[b]@name a dit :[/b]", see QuotePost (older posts have no @), or
+# "[bold][size=10]Message de name[/size][/bold]" in posts from CoolForum.
+# The tags before it can't be another quote, whose header is not this one's.
 QUOTE_HEADER = re.compile(
-    r"\s*(?:\[\w+\]\s*)*@?(\S[^\n]*?)\s+a (?:dit|écrit)\s*:", re.IGNORECASE)
+    r"\s*(?:\[(?!/?quote)[^\]]+\]\s*)*"
+    r"(?:Message de ([^\s\[]+)\s*(?:\[/|\n)"
+    r"|@?([^\s\[][^\n\[]*?)\s+a (?:dit|écrit)\s*:)", re.IGNORECASE)
 
 
 class Quote:
@@ -83,7 +87,8 @@ def normalize(text):
 class Scrubber:
     """Removes a member's quotes and @mentions from other members' texts."""
 
-    def __init__(self, username, new_name):
+    def __init__(self, username, new_name, names=False):
+        """`names`: also replace the name where it is plain text."""
         name = re.escape(username)
         self.username = username.casefold()
         self.new_name = new_name
@@ -92,6 +97,9 @@ class Scrubber:
             r"(?<![\w.@+&-])@" + name + r"(?![\w@+&-]|\.\w)", re.IGNORECASE)
         self.bare_name = re.compile(
             r"(?<!\w)" + name + r"(?!\w)", re.IGNORECASE)
+        self.names = names
+        self.url_or_name = re.compile(
+            r"https?://[^\s\[\]]+|" + self.bare_name.pattern, re.IGNORECASE)
         self.quote = "[quote][b]{} a dit :[/b]\n{}[/quote]".format(
             new_name, REMOVED)
 
@@ -101,7 +109,8 @@ class Scrubber:
             return bool(self.params.match(quote.params))
         header = QUOTE_HEADER.match(inner)
         if header:
-            return header.group(1).casefold() == self.username
+            return (header.group(1) or header.group(2)
+                    ).casefold() == self.username
         words = normalize(inner)
         return len(words) >= MIN_MATCH_LENGTH and \
             any(words in post for post in own_posts)
@@ -121,7 +130,12 @@ class Scrubber:
         # Nobody can tell where an unclosed quote ends and the reply begins
         ambiguous = any(self.is_theirs(text, q, own_posts) for q in unclosed)
         new_text = replace_quotes(text, quotes, replace)
-        return self.mention.sub(self.new_name, new_text), removed, ambiguous
+        new_text = self.mention.sub(self.new_name, new_text)
+        if self.names:  # Except in links, which would break
+            new_text = self.url_or_name.sub(
+                lambda m: m.group() if "://" in m.group() else self.new_name,
+                new_text)
+        return new_text, removed, ambiguous
 
 
 # Rows that only concern the member: deleted, and kept in the backup
@@ -163,6 +177,9 @@ class Command(BaseCommand):
         parser.add_argument("username")
         parser.add_argument("--apply", action="store_true",
                             help="write the changes")
+        parser.add_argument("--names", action="store_true",
+                            help="also replace the name where other members "
+                                 "wrote it as plain text, except in links")
 
     def handle(self, *args, **options):
         self.apply = options["apply"]
@@ -181,7 +198,7 @@ class Command(BaseCommand):
                 raise CommandError(
                     "The name {!r} is taken.".format(new_name))
 
-            scrubber = Scrubber(user.username, new_name)
+            scrubber = Scrubber(user.username, new_name, options["names"])
             posts = self.scrub(
                 scrubber, user, "posts", Post.objects, "thread_id")
             messages = self.scrub(

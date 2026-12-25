@@ -123,6 +123,28 @@ class AnonymizeUserTests(TestCase):
         self.run_command('--apply')
         ForumUser.objects.filter(pk=self.bob.pk).update(username='Bob.42')
 
+    def test_quote_from_coolforum(self):
+        header = '[bold][size=10]Message de {}[/size][/bold]\n\n'
+        other = '[quote]' + header.format('Bob.421') + 'x[/quote]'
+        self.assertScrubbed(
+            '[quote]' + header.format('Bob.42') + 'x[/quote] ok ' + other,
+            self.gone + ' ok ' + other)
+
+    def test_quote_starting_with_their_quote(self):
+        self.assertScrubbed(
+            '[quote][quote][b]@Bob.42 a dit :[/b]\nx[/quote]mine[/quote] ok',
+            '[quote]' + self.gone + 'mine[/quote] ok')
+
+    def test_names_option(self):
+        post = self.make_post(
+            self.eve, 'bob.42 :Bob.42: Bob.421 http://x.org/bob.42 '
+                      '[url=http://x.org/Bob.42]Bob.42[/url]')
+        self.run_command('--apply', '--names')
+        post.refresh_from_db()
+        self.assertEqual(post.content_plain, (
+            '{0} :{0}: Bob.421 http://x.org/bob.42 '
+            '[url=http://x.org/Bob.42]{0}[/url]').format(self.new_name))
+
     def test_quote_with_parameter(self):
         self.assertScrubbed('[quote=Bob.42]x[/quote] ok', self.gone + ' ok')
 

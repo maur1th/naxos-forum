@@ -80,7 +80,8 @@ sudo docker exec forum python manage.py anonymize_user USERNAME
 
 It lists what would change. Look at the `CHECK BY HAND` ids first: quotes have
 no link to the original post, so they are found by name, or by text within the
-same thread or conversation. Then:
+same thread or conversation. If the member's name is distinctive, add `--names`
+to also replace it where others wrote it as plain text. Then:
 
 ```bash
 sudo docker exec forum python manage.py anonymize_user USERNAME --apply

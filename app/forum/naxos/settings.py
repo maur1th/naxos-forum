@@ -160,6 +160,7 @@ TEMPLATES = [
                 "django.template.context_processors.tz",
                 "django.contrib.messages.context_processors.messages",
                 "utils.xmas.xmas",
+                "user.context_processors.birthdays",
             ],
             "debug": DEBUG,
         },

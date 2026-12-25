@@ -106,6 +106,19 @@
               <a href="{% url 'forum:mentions' %}" data-toggle="tooltip" data-placement="bottom" title="Mentions" class="hidden-xs"><span class="glyphicon glyphicon-bell"></span></a>
               <a href="{% url 'forum:mentions' %}" class="visible-xs"><span class="glyphicon glyphicon-bell"></span> Mentions</a>
             </li>
+            {% with birthdays=birthdays_today %}
+            {% if birthdays %}
+            <li class="dropdown" id="birthdays">
+              <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false" title="Anniversaires du jour"><span class="glyphicon glyphicon-gift"></span><span class="visible-xs-inline"> Anniversaires</span> <span class="badge">{{ birthdays|length }}</span></a>
+              <ul class="dropdown-menu">
+                <li class="dropdown-header">Anniversaires du jour</li>
+                {% for pk, username in birthdays.items %}
+                <li><a href="{% if pk == user.pk %}{% url 'user:profile' %}{% else %}{% url 'pm:new_conv' pk %}{% endif %}">{{ username }}</a></li>
+                {% endfor %}
+              </ul>
+            </li>
+            {% endif %}
+            {% endwith %}
           </ul>
           <ul class="nav navbar-nav navbar-right">
             <li id="search-helper" class="hidden-xs">

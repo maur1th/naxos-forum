@@ -6,6 +6,7 @@ from django.template.defaultfilters import filesizeformat
 from django.core.files.images import get_image_dimensions
 from django.core.files.uploadedfile import UploadedFile
 from django.urls import reverse
+from django.utils.dates import MONTHS
 
 # Fix ugettext error: https://stackoverflow.com/a/75347232
 import django
@@ -109,6 +110,41 @@ class CrispyLoginForm(AuthenticationForm):
         self.helper.add_input(Submit('submit', 'Connexion'))
 
 
+class BirthdayWidget(forms.MultiWidget):
+    def __init__(self, attrs=None):
+        style = {'class': 'form-control',
+                 'style': 'display:inline-block;width:auto;margin-right:5px'}
+        super().__init__([
+            forms.Select({**style, 'aria-label': 'Jour'}),
+            forms.Select({**style, 'aria-label': 'Mois'})], attrs)
+
+    def decompress(self, value):
+        """Split "MM-DD" into day and month."""
+        return value.split('-')[::-1] if value else ['', '']
+
+
+class BirthdayField(forms.MultiValueField):
+    """A day and a month, as "MM-DD"."""
+    widget = BirthdayWidget
+
+    def __init__(self, **kwargs):
+        days = [('', 'Jour')] + [(f'{d:02}', d) for d in range(1, 32)]
+        months = [('', 'Mois')] + [(f'{m:02}', name)
+                                   for m, name in MONTHS.items()]
+        super().__init__([forms.ChoiceField(choices=days),
+                          forms.ChoiceField(choices=months)], **kwargs)
+        for widget, field in zip(self.widget.widgets, self.fields):
+            widget.choices = field.choices
+
+    def compress(self, values):
+        if not any(values):
+            return ''
+        day, month = values
+        if not (day and month):
+            raise forms.ValidationError("Indiquez le jour et le mois.")
+        return f'{month}-{day}'
+
+
 class UpdateUserForm(UniqueEmailMixin, forms.ModelForm):
     token = forms.CharField(
         required=False,
@@ -117,6 +153,11 @@ class UpdateUserForm(UniqueEmailMixin, forms.ModelForm):
                    "remplacer comme auteur de l'un de ses sujets, vous pouvez"
                    " en accepter la paternité en saisissant ce code.")
     )
+
+    birthday = BirthdayField(
+        required=False,
+        label='Anniversaire',
+        help_text="Facultatif.")
 
     def __init__(self, *args, **kwargs):
         self.user = kwargs.pop('user')  # Used to ensure email is unique
@@ -129,8 +170,10 @@ class UpdateUserForm(UniqueEmailMixin, forms.ModelForm):
             Field('quote'),
             Field('website', placeholder="http://"),
             Field('logo', template="user/logoInput.html"),
+            Field('birthday'),
             HTML('<label class="control-label">Autres préférences</label>'),
             Field('emailVisible'),
+            Field('birthdayVisible'),
             Field('showSmileys'),
             Field('fullscreen'),
             Field('showLogosOnSmartphone'),
@@ -170,7 +213,12 @@ class UpdateUserForm(UniqueEmailMixin, forms.ModelForm):
         model = ForumUser
         fields = ('email', 'emailVisible',
                   'logo', 'quote', 'website', 'showSmileys', 'fullscreen',
-                  'showLogosOnSmartphone')
+                  'showLogosOnSmartphone', 'birthday', 'birthdayVisible')
+        help_texts = {
+            'birthdayVisible': (
+                "Le jour de votre anniversaire, votre pseudonyme apparaît "
+                "dans la barre de navigation."),
+        }
 
 
 class CrispyPasswordForm(PasswordChangeForm):

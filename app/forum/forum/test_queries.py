@@ -11,7 +11,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from pm.models import Conversation, Message
-from user.models import Bookmark, CategoryTimeStamp, ForumUser
+from user.models import (
+    Bookmark, CategoryTimeStamp, ForumUser, birthdays_today)
 from .models import Category, Post, Thread
 from .views import PostView, page_for_index
 
@@ -283,7 +284,7 @@ class MemberListTests(QueryCountTestCase):
 
     def test_query_count_does_not_depend_on_members(self):
         url = reverse('user:members')
-        self.assertEqual(self.count_queries(url)[0], 2)
+        self.assertEqual(self.warm_count(url), 2)
         category = Category.objects.create(slug='c', title='C', subtitle='')
         for i in range(6):
             u = ForumUser.objects.create_user(
@@ -314,6 +315,7 @@ class MentionAutocompleteTests(QueryCountTestCase):
         self.url = reverse('forum:thread', args=['c', thread.slug])
 
     def test_thread_page_does_not_load_user_rows(self):
+        birthdays_today()  # Cached: its query also sorts by username
         with CaptureQueriesContext(connection) as ctx:
             self.client.get(self.url)
         user_list = [q['sql'] for q in ctx

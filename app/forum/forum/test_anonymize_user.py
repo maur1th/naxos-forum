@@ -145,6 +145,60 @@ class AnonymizeUserTests(TestCase):
             '{0} :{0}: Bob.421 http://x.org/bob.42 '
             '[url=http://x.org/Bob.42]{0}[/url]').format(self.new_name))
 
+    def test_thread_titles(self):
+        def make(title):
+            return Thread.objects.create(
+                title=title, author=self.eve, category=self.cat)
+        thread, other = make('HEY BOB.42 !'), make('Bob.421')
+        long = make('x' * 130 + ' Bob.42')
+        for t in (thread, other, long):
+            self.make_post(self.eve, 'text', t)
+        Thread.objects.filter(pk=thread.pk).update(slug='odd-old-slug')
+        self.client.force_login(self.eve)
+        top = reverse('forum:category', args=[self.cat.slug])
+        self.client.get(top)  # Fill the cache
+
+        def state():
+            return list(Thread.objects.order_by('pk').values(
+                'title', 'slug', 'author', 'modified', 'cessionToken'))
+        before = state()
+        self.assertIn('Thread titles to change: 2', self.run_command('--names'))
+        self.assertEqual(state(), before)
+        self.run_command('--apply', '--names')
+        for t in (thread, other, long):
+            t.refresh_from_db()
+        self.assertEqual(thread.title, 'HEY {} !'.format(self.new_name))
+        self.assertEqual(
+            thread.slug, 'hey-utilisateur-supprime-{}'.format(self.bob.pk))
+        self.assertEqual(other.title, 'Bob.421')
+        self.assertEqual(len(long.title), 140)
+        self.assertNotContains(self.client.get(top), 'BOB.42 ')
+        self.assertContains(self.client.get(reverse(
+            'forum:thread', args=[self.cat.slug, thread.slug])), 'HEY Util')
+        self.restore()
+        self.assertEqual(state(), before)
+        self.assertContains(self.client.get(top), 'HEY BOB.42 !')
+
+    def test_restore_when_a_thread_address_is_taken(self):
+        thread = Thread.objects.create(
+            title='Hey Bob.42', author=self.eve, category=self.cat)
+        slug = thread.slug
+        self.run_command('--apply', '--names')
+        new = Thread.objects.create(
+            title='Hey Bob.42', author=self.eve, category=self.cat)
+        self.assertEqual(new.slug, slug)
+        self.restore()
+        thread.refresh_from_db()
+        self.assertEqual(thread.title, 'Hey Bob.42')
+        self.assertNotEqual(thread.slug, slug)
+
+    def test_titles_are_kept_without_names_option(self):
+        thread = Thread.objects.create(
+            title='Hey Bob.42', author=self.eve, category=self.cat)
+        self.run_command('--apply')
+        thread.refresh_from_db()
+        self.assertEqual(thread.title, 'Hey Bob.42')
+
     def test_quote_with_parameter(self):
         self.assertScrubbed('[quote=Bob.42]x[/quote] ok', self.gone + ' ok')
 

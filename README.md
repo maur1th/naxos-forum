@@ -81,7 +81,8 @@ sudo docker exec forum python manage.py anonymize_user USERNAME
 It lists what would change. Look at the `CHECK BY HAND` ids first: quotes have
 no link to the original post, so they are found by name, or by text within the
 same thread or conversation. If the member's name is distinctive, add `--names`
-to also replace it where others wrote it as plain text. Then:
+to also replace it where others wrote it as plain text and in thread titles.
+This changes the addresses of those threads. Then:
 
 ```bash
 sudo docker exec forum python manage.py anonymize_user USERNAME --apply
@@ -89,7 +90,7 @@ sudo docker exec forum python manage.py anonymize_user USERNAME --apply
 
 This disables and clears the account, blanks the member's posts and private
 messages, and removes their quotes and @mentions from other members' posts and
-from the messages they received. Thread titles and polls are kept.
+from the messages they received. Polls are kept.
 
 Everything removed is first saved to S3, in `member-backup/`
 (`app/forum/backups/` in development). If that fails, nothing changes. The

@@ -93,7 +93,7 @@ from the messages they received. Thread titles and polls are kept.
 Everything removed is first saved to S3, in `member-backup/`
 (`app/forum/backups/` in development). If that fails, nothing changes. The
 backup holds personal data, avatar and password hash included. A lifecycle rule
-on the bucket, set by hand and not in Terraform, deletes it after 2 years. Until
+on the bucket, set by hand and not in Terraform, deletes it after 30 days. Until
 then, you can revert with the name the command printed (texts edited in the
 meantime are left alone and listed):
 

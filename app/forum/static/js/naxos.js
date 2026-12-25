@@ -86,8 +86,13 @@ $(document).ready(function (){
       }
   });
   // PostView author popover
+  // Bootstrap strips unknown attributes: allow those that open the PM modal
+  var whiteList = $.fn.popover.Constructor.DEFAULTS.whiteList;
   $('.author').popover({
     html: true,
+    whiteList: $.extend({}, whiteList, {
+      a: whiteList.a.concat('data-toggle', 'data-target')
+    }),
     trigger: 'focus',
     placement: 'bottom',
   });

@@ -8,8 +8,10 @@ from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.db import connection
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from pm.models import Conversation, Message
 from user.models import Bookmark, ForumUser
@@ -91,6 +93,19 @@ class AnonymizeUserTests(TestCase):
         self.assertFalse(self.bob.has_usable_password())
         self.assertEqual(self.post.content_plain, REMOVED)
         self.assertIsNone(self.post.modified)
+
+    def test_last_login_column_that_refuses_null(self):
+        # As in the production database
+        ForumUser.objects.update(last_login=timezone.now())
+        with connection.cursor() as cursor:
+            cursor.execute('ALTER TABLE user_forumuser '
+                           'ALTER COLUMN last_login SET NOT NULL')
+        self.run_command('--apply')
+        self.bob.refresh_from_db()
+        self.assertEqual(self.bob.last_login, self.bob.date_joined)
+        self.restore()
+        self.bob.refresh_from_db()
+        self.assertEqual(self.bob.username, 'Bob.42')
 
     def test_avatar_file_is_deleted(self):
         ForumUser.objects.filter(pk=self.bob.pk).update(logo='logo/bob.png')

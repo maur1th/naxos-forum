@@ -344,7 +344,7 @@ class Command(BaseCommand):
         ForumUser.objects.filter(pk=user.pk).update(
             username=new_name, first_name="", last_name="", email="",
             password=make_password(None), is_active=False, emailVisible=False,
-            birthday=None, birthdayVisible=False,
+            birthday="", birthdayVisible=False,
             logo="", quote="", website="", last_login=None, last_seen=None,
             pmUnreadCount=0, newMention=False)
         for name in MEMBER_LINKS:

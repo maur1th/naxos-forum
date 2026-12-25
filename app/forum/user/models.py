@@ -1,5 +1,6 @@
 from django.db import models
 from django.contrib.auth.models import AbstractUser
+from django.core.exceptions import ValidationError
 from django.db.models.functions import Lower
 from django.db.models.signals import m2m_changed, post_delete, post_save
 from django.dispatch import receiver
@@ -16,6 +17,16 @@ FORUM_INIT = timezone.make_aware(datetime.datetime(2013, 1, 1))
 # Cached list of "@username" of active members (mention autocomplete)
 MENTION_USERS_KEY = 'mention_users'
 BIRTHDAYS_TIMEOUT = 24 * 60 * 60  # seconds; the key changes every day
+
+
+def validate_birthday(value):
+    """Accept "MM-DD", 29 February included."""
+    try:
+        date = datetime.datetime.strptime(f'2000-{value}', '%Y-%m-%d')
+    except ValueError:
+        date = None
+    if date is None or f'{date:%m-%d}' != value:
+        raise ValidationError("Cette date n'existe pas.")
 
 
 # Model classes
@@ -44,10 +55,11 @@ class ForumUser(AbstractUser):
     website = models.URLField(
         blank=True,
         verbose_name='Site web')
-    birthday = models.DateField(
+    birthday = models.CharField(  # "MM-DD": the year is not stored
+        max_length=5,
         blank=True,
-        null=True,
-        verbose_name='Date de naissance')
+        validators=[validate_birthday],
+        verbose_name='Anniversaire')
     birthdayVisible = models.BooleanField(
         default=False,
         verbose_name='Annoncer mon anniversaire aux autres membres')
@@ -152,13 +164,13 @@ def birthdays_key(date):
 
 
 def celebrated_days(date):
-    """The (month, day) of the birthdays celebrated on this date.
+    """The "MM-DD" birthdays celebrated on this date.
 
     Those of 29 February are celebrated on the 28th in common years.
     """
-    days = [(date.month, date.day)]
-    if days == [(2, 28)] and not calendar.isleap(date.year):
-        days.append((2, 29))
+    days = [f'{date:%m-%d}']
+    if days == ['02-28'] and not calendar.isleap(date.year):
+        days.append('02-29')
     return days
 
 
@@ -167,12 +179,10 @@ def birthdays_today():
     today = timezone.localdate()
     birthdays = cache.get(birthdays_key(today))
     if birthdays is None:
-        days = models.Q()
-        for month, day in celebrated_days(today):
-            days |= models.Q(birthday__month=month, birthday__day=day)
         birthdays = dict(
             ForumUser.objects
-            .filter(days, birthdayVisible=True, is_active=True)
+            .filter(birthday__in=celebrated_days(today),
+                    birthdayVisible=True, is_active=True)
             .order_by(Lower('username')).values_list('pk', 'username'))
         cache.set(birthdays_key(today), birthdays, BIRTHDAYS_TIMEOUT)
     return birthdays
@@ -205,9 +215,8 @@ def update_birthdays_cache(instance, **kwargs):
     birthdays = cache.get(birthdays_key(today))
     if birthdays is None:
         return
-    birthday = instance.birthday
-    shown = instance.is_active and instance.birthdayVisible and birthday \
-        and (birthday.month, birthday.day) in celebrated_days(today)
+    shown = instance.is_active and instance.birthdayVisible \
+        and instance.birthday in celebrated_days(today)
     if birthdays.get(instance.pk) != (instance.username if shown else None):
         cache.delete(birthdays_key(today))
 

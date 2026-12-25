@@ -6,7 +6,7 @@ from django.template.defaultfilters import filesizeformat
 from django.core.files.images import get_image_dimensions
 from django.core.files.uploadedfile import UploadedFile
 from django.urls import reverse
-from django.utils import timezone
+from django.utils.dates import MONTHS
 
 # Fix ugettext error: https://stackoverflow.com/a/75347232
 import django
@@ -110,6 +110,41 @@ class CrispyLoginForm(AuthenticationForm):
         self.helper.add_input(Submit('submit', 'Connexion'))
 
 
+class BirthdayWidget(forms.MultiWidget):
+    def __init__(self, attrs=None):
+        style = {'class': 'form-control',
+                 'style': 'display:inline-block;width:auto;margin-right:5px'}
+        super().__init__([
+            forms.Select({**style, 'aria-label': 'Jour'}),
+            forms.Select({**style, 'aria-label': 'Mois'})], attrs)
+
+    def decompress(self, value):
+        """Split "MM-DD" into day and month."""
+        return value.split('-')[::-1] if value else ['', '']
+
+
+class BirthdayField(forms.MultiValueField):
+    """A day and a month, as "MM-DD"."""
+    widget = BirthdayWidget
+
+    def __init__(self, **kwargs):
+        days = [('', 'Jour')] + [(f'{d:02}', d) for d in range(1, 32)]
+        months = [('', 'Mois')] + [(f'{m:02}', name)
+                                   for m, name in MONTHS.items()]
+        super().__init__([forms.ChoiceField(choices=days),
+                          forms.ChoiceField(choices=months)], **kwargs)
+        for widget, field in zip(self.widget.widgets, self.fields):
+            widget.choices = field.choices
+
+    def compress(self, values):
+        if not any(values):
+            return ''
+        day, month = values
+        if not (day and month):
+            raise forms.ValidationError("Indiquez le jour et le mois.")
+        return f'{month}-{day}'
+
+
 class UpdateUserForm(UniqueEmailMixin, forms.ModelForm):
     token = forms.CharField(
         required=False,
@@ -118,6 +153,11 @@ class UpdateUserForm(UniqueEmailMixin, forms.ModelForm):
                    "remplacer comme auteur de l'un de ses sujets, vous pouvez"
                    " en accepter la paternité en saisissant ce code.")
     )
+
+    birthday = BirthdayField(
+        required=False,
+        label='Anniversaire',
+        help_text="Facultatif.")
 
     def __init__(self, *args, **kwargs):
         self.user = kwargs.pop('user')  # Used to ensure email is unique
@@ -139,13 +179,6 @@ class UpdateUserForm(UniqueEmailMixin, forms.ModelForm):
             Field('showLogosOnSmartphone'),
             Field('token'),
         )
-
-    def clean_birthday(self):
-        birthday = self.cleaned_data['birthday']
-        if birthday and birthday > timezone.localdate():
-            raise forms.ValidationError(
-                "La date de naissance ne peut pas être dans le futur.")
-        return birthday
 
     def clean_token(self, *args, **kwargs):
         token = self.cleaned_data['token']
@@ -181,18 +214,10 @@ class UpdateUserForm(UniqueEmailMixin, forms.ModelForm):
         fields = ('email', 'emailVisible',
                   'logo', 'quote', 'website', 'showSmileys', 'fullscreen',
                   'showLogosOnSmartphone', 'birthday', 'birthdayVisible')
-        widgets = {
-            # Browsers only accept the ISO format in date inputs
-            'birthday': forms.DateInput(
-                format='%Y-%m-%d', attrs={'type': 'date'}),
-        }
         help_texts = {
-            'birthday': (
-                "Facultatif. La date complète n'est jamais affichée aux "
-                "autres membres."),
             'birthdayVisible': (
                 "Le jour de votre anniversaire, votre pseudonyme apparaît "
-                "dans la barre de navigation. Votre âge n'est pas affiché."),
+                "dans la barre de navigation."),
         }
 
 

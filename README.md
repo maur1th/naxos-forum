@@ -69,6 +69,38 @@ Images are built by CI: once the `test` workflow passes on main,
 `latest`. To build an older commit, run the workflow by hand:
 `gh workflow run images.yml -f ref=<sha>`.
 
+## Anonymizing a member
+
+When a member asks for their data to be removed, start with a dry run on the
+production host:
+
+```bash
+sudo docker exec forum python manage.py anonymize_user USERNAME
+```
+
+It lists what would change. Look at the `CHECK BY HAND` ids first: quotes have
+no link to the original post, so they are found by name, or by text within the
+same thread or conversation. Then:
+
+```bash
+sudo docker exec forum python manage.py anonymize_user USERNAME --apply
+```
+
+This disables and clears the account, blanks the member's posts and private
+messages, and removes their quotes and @mentions from other members' posts and
+from the messages they received. Thread titles and polls are kept.
+
+Everything removed is first saved to S3, in `member-backup/`
+(`app/forum/backups/` in development). If that fails, nothing changes. The
+backup holds personal data, avatar and password hash included. A lifecycle rule
+on the bucket, set by hand and not in Terraform, deletes it after 2 years. Until
+then, you can revert with the name the command printed (texts edited in the
+meantime are left alone and listed):
+
+```bash
+sudo docker exec forum python manage.py restore_user member-ID-DATE.json.xz
+```
+
 ## Deployment
 
 ### Application

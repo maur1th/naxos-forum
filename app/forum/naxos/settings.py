@@ -26,6 +26,15 @@ if os.environ["LOCAL_ENV"] == "1":
     STATIC_ROOT = root("static_root")
     STATIC_URL = "/static/"
     MEDIA_URL = "/media/"
+
+    STORAGES = {
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+        "backups": {
+            "BACKEND": "django.core.files.storage.FileSystemStorage",
+            "OPTIONS": {"location": root("backups")},
+        },
+    }
 else:
     AWS_STORAGE_BUCKET_NAME = os.environ.get("AWS_STORAGE_BUCKET_NAME")
     AWS_DEFAULT_ACL = "public-read"
@@ -41,6 +50,7 @@ else:
     STORAGES = {
         "default": {"BACKEND": "naxos.utils.storages.MediaStorage"},
         "staticfiles": {"BACKEND": "naxos.utils.storages.StaticStorage"},
+        "backups": {"BACKEND": "naxos.utils.storages.BackupStorage"},
     }
 
 

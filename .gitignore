@@ -13,6 +13,7 @@
 
 ## Project specific
 /app/forum/static_root
+/app/forum/backups
 secret.txt
 
 ## Ansible

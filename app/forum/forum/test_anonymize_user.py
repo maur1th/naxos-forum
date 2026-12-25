@@ -1,14 +1,18 @@
+import os
+import tempfile
 from io import StringIO
 from unittest import mock
 
+from django.conf import settings
 from django.core.cache import cache
+from django.core.files.base import ContentFile
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from pm.models import Conversation, Message
-from user.models import ForumUser
+from user.models import Bookmark, ForumUser
 from .management.commands.anonymize_user import REMOVED
 from .models import Category, Post, Thread, UserMentions
 
@@ -22,6 +26,15 @@ class AnonymizeUserTests(TestCase):
     def setUp(self):
         cache.clear()
         self.addCleanup(cache.clear)
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = folder.name
+        settings_ = override_settings(STORAGES={
+            **settings.STORAGES, 'backups': {
+                'BACKEND': 'django.core.files.storage.FileSystemStorage',
+                'OPTIONS': {'location': self.folder}}})
+        settings_.enable()
+        self.addCleanup(settings_.disable)
         self.bob = ForumUser.objects.create_user(
             'Bob.42', 'bob@example.org', 'pw', quote='Hi',
             website='http://bob.example.org', emailVisible=True)
@@ -41,7 +54,8 @@ class AnonymizeUserTests(TestCase):
 
     def run_command(self, *args):
         out = StringIO()
-        call_command('anonymize_user', 'Bob.42', *args, stdout=out)
+        call_command('anonymize_user', 'Bob.42', *args, stdout=out,
+                     stderr=StringIO())
         return out.getvalue()
 
     def assertScrubbed(self, text, expected, thread=None):
@@ -55,7 +69,7 @@ class AnonymizeUserTests(TestCase):
         reply = self.make_post(self.eve, '[quote][b]@Bob.42 a dit :[/b]\nx[/quote]')
         self.bob.refresh_from_db()  # The reply set newMention
         out = self.run_command()
-        self.assertIn('Posts to blank: 1', out)
+        self.assertIn('Own posts to blank: 1', out)
         self.assertIn('Quotes to remove: 1', out)
         self.assertIn('Dry run', out)
         for obj in (self.bob, self.post, reply):
@@ -145,7 +159,7 @@ class AnonymizeUserTests(TestCase):
         out, post = self.assertScrubbed(
             '[quote][b]@Bob.42 a dit :[/b]\nx\nmy reply',
             '[quote][b]{} a dit :[/b]\nx\nmy reply'.format(self.new_name))
-        self.assertIn('unclosed quote of this member: 1\n  post ids: {}'
+        self.assertIn('unclosed quote of this member: 1\n    ids: {}'
                       .format(post.pk), out)
 
     def test_mentions_and_bare_names(self):
@@ -153,7 +167,7 @@ class AnonymizeUserTests(TestCase):
             'Thanks @Bob.42. Not @Bob.42x, a@bob.42 but Bob.42 yes',
             'Thanks {}. Not @Bob.42x, a@bob.42 but Bob.42 yes'
             .format(self.new_name))
-        self.assertIn('name still written in the text: 1\n  post ids: {}'
+        self.assertIn('name still written in the text: 1\n    ids: {}'
                       .format(post.pk), out)
 
     def test_editing_posts_notifies_nobody(self):
@@ -166,14 +180,122 @@ class AnonymizeUserTests(TestCase):
         self.assertFalse(self.eve.newMention)
         self.assertFalse(UserMentions.objects.exists())
 
-    def test_private_messages_are_kept(self):
+    def make_messages(self):
         conversation = Conversation.objects.create()
         conversation.participants.add(self.bob, self.eve)
-        message = Message.objects.create(
-            author=self.bob, conversation=conversation, content_plain='hi')
+        return [Message.objects.create(
+            author=author, conversation=conversation, content_plain=text)
+            for author, text in (
+                (self.bob, 'my private words, quite long'),
+                (self.eve, '[quote]my private words, quite long[/quote] ok'),
+                (self.eve, 'hi @Bob.42'))]
+
+    def contents(self, items):
+        return [type(i).objects.get(pk=i.pk).content_plain for i in items]
+
+    def test_private_messages(self):
+        messages = self.make_messages()
+        modified = messages[0].conversation.modified
+        self.client.force_login(self.eve)
+        url = reverse('pm:msg', args=[messages[0].conversation_id])
+        self.assertContains(self.client.get(url), 'private words')
         self.run_command('--apply')
-        message.refresh_from_db()
-        self.assertEqual(message.content_plain, 'hi')
+        self.assertEqual(self.contents(messages), [
+            REMOVED, self.gone + ' ok', 'hi ' + self.new_name])
+        self.assertNotContains(self.client.get(url), 'private words')
+        self.assertEqual(Conversation.objects.get().modified, modified)
+
+    def test_messages_between_others_are_untouched(self):
+        dan = ForumUser.objects.create_user('dan', 'd@example.org', 'pw')
+        conversation = Conversation.objects.create()
+        conversation.participants.add(dan, self.eve)
+        message = Message.objects.create(
+            author=dan, conversation=conversation, content_plain='@Bob.42')
+        self.run_command('--apply')
+        self.assertEqual(self.contents([message]), ['@Bob.42'])
+
+    def test_login_is_refused(self):
+        self.assertTrue(self.client.login(username='Bob.42', password='pw'))
+        self.client.logout()
+        self.run_command('--apply')
+        for name in ('Bob.42', self.new_name):
+            self.assertFalse(self.client.login(username=name, password='pw'))
+
+    def test_nothing_changes_when_the_backup_fails(self):
+        with mock.patch('django.core.files.storage.FileSystemStorage.save',
+                        side_effect=OSError), self.assertRaises(OSError):
+            self.run_command('--apply')
+        self.assertEqual(self.contents([self.post]),
+                         [self.post.content_plain])
+        self.assertTrue(ForumUser.objects.filter(
+            username='Bob.42', is_active=True).exists())
+
+    def test_dry_run_makes_no_backup(self):
+        self.run_command()
+        self.assertEqual(os.listdir(self.folder), [])
+
+    def restore(self):
+        out = StringIO()
+        backup, = os.listdir(self.folder)
+        call_command('restore_user', backup, stdout=out)
+        return out.getvalue()
+
+    def test_restore_brings_everything_back(self):
+        with tempfile.TemporaryDirectory() as media, \
+                override_settings(MEDIA_ROOT=media):
+            storage = ForumUser._meta.get_field('logo').storage
+            name = storage.save('logo/bob.png', ContentFile(b'avatar'))
+            reply = self.make_post(
+                self.eve, '[quote][b]@Bob.42 a dit :[/b]\nx[/quote] ok')
+            messages = self.make_messages()
+            self.bob.refresh_from_db()
+            ForumUser.objects.filter(pk=self.bob.pk).update(logo=name)
+            self.bob.pmReadCaret.add(messages[1])
+
+            def state():
+                return (
+                    ForumUser.objects.filter(pk=self.bob.pk).values().get(),
+                    list(self.bob.pmReadCaret.values_list('pk', flat=True)),
+                    list(Bookmark.objects.order_by('pk').values()),
+                    list(UserMentions.objects.order_by('pk').values()),
+                    list(Post.objects.values()),
+                    list(Message.objects.order_by('pk').values()))
+            before = state()
+            self.assertTrue(before[2] and before[3])
+            self.run_command('--apply')
+            self.assertNotEqual(state(), before)
+            self.assertFalse(storage.exists(name))
+            self.restore()
+            self.assertEqual(state(), before)
+            with storage.open(name) as f:
+                self.assertEqual(f.read(), b'avatar')
+        self.assertTrue(self.client.login(username='Bob.42', password='pw'))
+        self.client.force_login(self.eve)
+        self.assertContains(self.client.get(reverse(
+            'forum:thread', args=[self.cat.slug, self.thread.slug])),
+            'secret address')
+        with self.assertRaises(CommandError):  # Already restored
+            self.restore()
+        self.assertEqual(self.contents([reply]), [reply.content_plain])
+
+    def test_restore_keeps_later_edits(self):
+        reply = self.make_post(self.eve, 'hi @Bob.42')
+        self.run_command('--apply')
+        Post.objects.filter(pk=reply.pk).update(content_plain='edited')
+        self.assertIn('Ids: {}'.format(reply.pk), self.restore())
+        self.assertEqual(self.contents([reply, self.post]),
+                         ['edited', self.post.content_plain])
+
+    def test_restore_when_a_thread_is_gone(self):
+        other = Thread.objects.create(
+            title='Other', author=self.eve, category=self.cat)
+        for thread in (self.thread, other):
+            Bookmark.objects.update_or_create(user=self.bob, thread=thread)
+        self.run_command('--apply')
+        other.delete()
+        self.restore()
+        self.assertEqual(
+            [b.thread for b in self.bob.bookmarks.all()], [self.thread])
 
     def test_pages_show_no_cached_trace(self):
         self.make_post(self.eve, '[quote][b]@Bob.42 a dit :[/b]\n'

@@ -71,20 +71,34 @@ Images are built by CI: once the `test` workflow passes on main,
 
 ## Anonymizing a member
 
-When a member asks for their data to be removed, run this in the `forum`
-container. It is a dry run until you add `--apply`:
+When a member asks for their data to be removed, start with a dry run on the
+production host:
 
 ```bash
-python manage.py anonymize_user USERNAME
-python manage.py anonymize_user USERNAME --apply
+sudo docker exec forum python manage.py anonymize_user USERNAME
 ```
 
-It clears and disables the account, blanks every post, and removes the member's
-quotes and @mentions from other members' posts. **It can't be undone: back up
-the database first.** Quotes have no link to the original post, so they are
-found by name, or by text within the same thread. The `CHECK BY HAND` post ids
-need a manual look, ideally before `--apply`. Private messages, thread titles
-and polls are kept.
+It lists what would change. Look at the `CHECK BY HAND` ids first: quotes have
+no link to the original post, so they are found by name, or by text within the
+same thread or conversation. Then:
+
+```bash
+sudo docker exec forum python manage.py anonymize_user USERNAME --apply
+```
+
+This disables and clears the account, blanks the member's posts and private
+messages, and removes their quotes and @mentions from other members' posts and
+from the messages they received. Thread titles and polls are kept.
+
+Everything removed is first saved to S3, in `db-backup/` next to the database
+dumps (`app/forum/backups/` in development). If that fails, nothing changes.
+The backup holds personal data, avatar and password hash included: delete it
+once it is no longer needed. To revert, use the name the command printed
+(texts edited in the meantime are left alone and listed):
+
+```bash
+sudo docker exec forum python manage.py restore_user member-ID-DATE.json.xz
+```
 
 ## Deployment
 

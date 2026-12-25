@@ -5,7 +5,7 @@ from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 from django.urls import reverse
 
-from forum.models import Category, Thread
+from forum.models import BudgetRecord, Category, Thread
 from .models import ForumUser
 
 
@@ -20,6 +20,7 @@ class AnonymousAccessTests(TestCase):
             reverse('user:top10'),
             reverse('user:budget'),
             reverse('user:new_budget_record'),
+            reverse('user:funding'),
             reverse('forum:top'),
             reverse('forum:search'),
             reverse('forum:mentions'),
@@ -76,6 +77,21 @@ class MemberPagesTests(TestCase):
         self.assertEqual(
             self.client.post(reverse('user:new_budget_record')).status_code,
             403)
+
+    def test_funding_page_renders_without_records(self):
+        response = self.client.get(reverse('user:funding'))
+        self.assertContains(response, 'Aucune donnée')
+
+    def test_funding_page_hides_donor_names(self):
+        BudgetRecord.objects.create(amount=20, label='Jane Donor')
+        BudgetRecord.objects.create(amount=-5.5, label='aws')
+        response = self.client.get(reverse('user:funding'))
+        self.assertContains(response, '14,50')
+        self.assertNotContains(response, 'Jane')
+
+    def test_home_links_to_funding_page(self):
+        self.assertContains(self.client.get(reverse('forum:top')),
+                            f'href="{reverse("user:funding")}"')
 
     def test_password_change_keeps_member_logged_in(self):
         response = self.client.post(reverse('user:password'), {

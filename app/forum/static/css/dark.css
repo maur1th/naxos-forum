@@ -40,6 +40,9 @@ html.dark a {
 html.dark a:hover, html.dark a:focus {
     color: var(--ga-link-hover) !important;
 }
+html.dark a.label, html.dark a.label:hover, html.dark a.label:focus {
+    color: #fff !important;
+}
 html.dark hr {
     border-top-color: var(--ga-border) !important;
 }

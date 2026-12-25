@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Financement{% endblock title %}
+{% block content %}
+<link href="{% static 'css/funding.css' %}?v=1" rel="stylesheet">
+<ol class="breadcrumb">
+    <li><a href="{% url 'forum:top' %}">Accueil</a></li>
+    <li class="active">Financement</li>
+</ol>
+{% if not summary %}
+<p>Aucune donnée pour le moment.</p>
+{% else %}
+<div class="funding">
+  <div class="funding-tiles">
+    <div class="funding-card"><span>Solde actuel</span><strong>{{ summary.balance|floatformat:2 }} €</strong></div>
+    <div class="funding-card"><span>Total des recettes</span><strong>{{ summary.income.total|floatformat:2 }} €</strong></div>
+    <div class="funding-card"><span>Total des dépenses</span><strong>{{ summary.expense.total|floatformat:2 }} €</strong></div>
+    <div class="funding-card"><span>Coût mensuel moyen (12 derniers mois)</span><strong>{{ summary.monthly_cost|floatformat:2 }} €</strong><small>Le solde couvre environ {{ summary.months_left }} mois</small></div>
+  </div>
+
+  <section class="funding-card">
+    <h4>Évolution du solde</h4>
+    <p class="funding-sub">Solde en fin de mois, en euros</p>
+    <div class="funding-chart" id="balance-chart"></div>
+  </section>
+
+  <section class="funding-card">
+    <h4>Recettes et dépenses</h4>
+    <p class="funding-sub">Par trimestre, en euros</p>
+    <p class="funding-legend"><span><i class="income"></i>Recettes</span><span><i class="expense"></i>Dépenses</span></p>
+    <div class="funding-chart" id="flow-chart"></div>
+  </section>
+
+  <section class="funding-card">
+    <h4>Détail par année</h4>
+    <div class="table-responsive">
+      <table class="table table-condensed funding-table">
+        <thead><tr><th>En euros</th>{% for year in summary.years %}<th>{{ year }}</th>{% endfor %}<th>Total</th></tr></thead>
+        <tbody>
+          {% for row in summary.income_rows %}
+          <tr><td>{{ row.name }}</td>{% for value in row.years %}<td>{{ value|floatformat:2 }}</td>{% endfor %}<td>{{ row.total|floatformat:2 }}</td></tr>
+          {% endfor %}
+          <tr class="total"><td>Recettes</td>{% for value in summary.income.years %}<td>{{ value|floatformat:2 }}</td>{% endfor %}<td>{{ summary.income.total|floatformat:2 }}</td></tr>
+          {% for row in summary.expense_rows %}
+          <tr><td>{{ row.name }}</td>{% for value in row.years %}<td>{{ value|floatformat:2 }}</td>{% endfor %}<td>{{ row.total|floatformat:2 }}</td></tr>
+          {% endfor %}
+          <tr class="total"><td>Dépenses</td>{% for value in summary.expense.years %}<td>{{ value|floatformat:2 }}</td>{% endfor %}<td>{{ summary.expense.total|floatformat:2 }}</td></tr>
+          <tr class="total"><td>Résultat</td>{% for value in summary.net.years %}<td>{{ value|floatformat:2 }}</td>{% endfor %}<td>{{ summary.net.total|floatformat:2 }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <details>
+      <summary>Détail par mois</summary>
+      <div class="table-responsive">
+        <table class="table table-condensed funding-table">
+          <thead><tr><th>Mois</th><th>Recettes</th><th>Dépenses</th><th>Solde</th></tr></thead>
+          <tbody>
+            {% for month in summary.months reversed %}
+            <tr><td>{{ month.label }}</td><td>{{ month.income|floatformat:2 }}</td><td>{{ month.expense|floatformat:2 }}</td><td>{{ month.balance|floatformat:2 }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </details>
+    <p class="funding-sub">Les dons Patreon sont enregistrés une fois par an, nets de frais.</p>
+  </section>
+</div>
+{{ chart_data|json_script:"funding-data" }}
+<script src="{% static 'js/funding.js' %}?v=1"></script>
+{% endif %}
+{% endblock content %}

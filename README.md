@@ -134,6 +134,30 @@ WebP and stored in the media storage: `media/upload/` in the S3 bucket. The
 limits, chosen to keep the S3 bill low, are in `forum/images.py` and
 `DAILY_IMAGES` (`forum/views.py`).
 
+A bucket policy, set by hand and not in Terraform, stops other sites from
+showing these images. It refuses requests whose `Referer` is another site; those
+without one pass, which includes the forum's own (`Referrer-Policy:
+same-origin`). To restore it:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "NoHotlinkingOfMessageImages",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::geekattitude/media/upload/*",
+      "Condition": {
+        "StringNotLike": {"aws:Referer": "https://geekattitude.org/*"},
+        "Null": {"aws:Referer": "false"}
+      }
+    }
+  ]
+}
+```
+
 ### Static files
 
 Production serves static files from S3. The playbook publishes them itself

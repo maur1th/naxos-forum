@@ -10,7 +10,7 @@ from django.core.files.storage import storages
 from django.core.management.base import BaseCommand, CommandError
 from django.contrib.auth.hashers import make_password
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import F, Q
 from django.utils import timezone
 
 from forum.models import Post, Preview, Thread, UserMentions
@@ -340,11 +340,12 @@ class Command(BaseCommand):
 
     def clear_account(self, user, new_name):
         # Not save(): it handles the avatar file, which must outlive a rollback
+        # last_login can't be NULL in the production database, unlike the model
         ForumUser.objects.filter(pk=user.pk).update(
             username=new_name, first_name="", last_name="", email="",
             password=make_password(None), is_active=False, emailVisible=False,
-            logo="", quote="", website="", last_login=None, last_seen=None,
-            pmUnreadCount=0, newMention=False)
+            logo="", quote="", website="", last_login=F("date_joined"),
+            last_seen=None, pmUnreadCount=0, newMention=False)
         for name in MEMBER_LINKS:
             getattr(user, name).clear()
         for model, field in MEMBER_ROWS.values():

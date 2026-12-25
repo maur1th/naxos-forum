@@ -131,11 +131,15 @@ class Scrubber:
         ambiguous = any(self.is_theirs(text, q, own_posts) for q in unclosed)
         new_text = replace_quotes(text, quotes, replace)
         new_text = self.mention.sub(self.new_name, new_text)
-        if self.names:  # Except in links, which would break
-            new_text = self.url_or_name.sub(
-                lambda m: m.group() if "://" in m.group() else self.new_name,
-                new_text)
+        if self.names:
+            new_text = self.replace_names(new_text)
         return new_text, removed, ambiguous
+
+    def replace_names(self, text):
+        """Replace the plain-text name, except in links: they would break."""
+        return self.url_or_name.sub(
+            lambda m: m.group() if "://" in m.group() else self.new_name,
+            text)
 
 
 # Rows that only concern the member: deleted, and kept in the backup
@@ -148,11 +152,12 @@ MEMBER_ROWS = {
 MEMBER_LINKS = ("groups", "user_permissions", "pmReadCaret")
 
 
-def clear_cache(user_pk, posts, messages):
+def clear_cache(user_pk, posts, messages, renamed_threads):
     """Drop every cached copy of the member and of the given texts."""
     threads = set(Thread.objects.filter(
         Q(author=user_pk) | Q(posts__author=user_pk)
     ).values_list("pk", flat=True))
+    threads.update(renamed_threads)
     threads.update(Post.objects.filter(pk__in=posts)
                    .values_list("thread_id", flat=True))
     keys = [MENTION_USERS_KEY, f"user/{user_pk}",
@@ -171,7 +176,8 @@ class Command(BaseCommand):
             "@mentions from other members' posts and from the private "
             "messages they received. Dry run unless --apply is given. "
             "What is removed is first saved to the backups storage, for "
-            "restore_user. Thread titles and polls are kept.")
+            "restore_user. Polls are kept, and so are thread titles unless "
+            "--names is given.")
 
     def add_arguments(self, parser):
         parser.add_argument("username")
@@ -179,7 +185,8 @@ class Command(BaseCommand):
                             help="write the changes")
         parser.add_argument("--names", action="store_true",
                             help="also replace the name where other members "
-                                 "wrote it as plain text, except in links")
+                                 "wrote it as plain text, except in links, and in "
+                                 "thread titles, whose addresses change")
 
     def handle(self, *args, **options):
         self.apply = options["apply"]
@@ -206,9 +213,12 @@ class Command(BaseCommand):
                 Message.objects.filter(
                     conversation__in=user.conversation_set.values("pk")),
                 "conversation_id")
+            threads = self.rename_threads(scrubber, user) \
+                if options["names"] else []
             if self.apply:
                 # A failed upload rolls everything back
-                backup = self.write_backup(user, new_name, posts, messages)
+                backup = self.write_backup(
+                    user, new_name, posts, messages, threads)
                 for model, changes in ((Post, posts), (Message, messages)):
                     for change in changes:
                         # Not save(): it would notify members again
@@ -221,7 +231,7 @@ class Command(BaseCommand):
             return
         # Only once committed, so that nothing stale is cached again
         clear_cache(user.pk, [c["pk"] for c in posts],
-                    [c["pk"] for c in messages])
+                    [c["pk"] for c in messages], [t["pk"] for t in threads])
         if user.logo:
             user.logo.delete(save=False)
         self.stdout.write(self.style.SUCCESS(
@@ -270,12 +280,31 @@ class Command(BaseCommand):
         self.report("CHECK BY HAND, name still written in the text", named)
         return changes
 
+    def rename_threads(self, scrubber, user):
+        """Return the changes, as [{pk, old, new, old_slug, new_slug}]."""
+        threads = Thread.objects.filter(title__icontains=user.username)
+        if self.apply:
+            threads = threads.select_for_update(of=("self",))
+        changes = []
+        for thread in threads.select_related("category").order_by("pk"):
+            old, old_slug = thread.title, thread.slug
+            thread.title = scrubber.replace_names(old)[
+                :Thread._meta.get_field("title").max_length]
+            if thread.title == old:
+                continue
+            if self.apply:
+                thread.save()  # Also makes the new slug
+            changes.append({"pk": thread.pk, "old": old, "new": thread.title,
+                            "old_slug": old_slug, "new_slug": thread.slug})
+        self.report("Thread titles to change", [c["pk"] for c in changes])
+        return changes
+
     def report(self, label, pks):
         self.stdout.write("  {}: {}".format(label, len(pks)))
         if pks:
             self.stdout.write("    ids: " + ", ".join(map(str, pks)))
 
-    def write_backup(self, user, new_name, posts, messages):
+    def write_backup(self, user, new_name, posts, messages, threads):
         logo = None
         if user.logo:
             try:
@@ -295,6 +324,7 @@ class Command(BaseCommand):
                      for name, (model, field) in MEMBER_ROWS.items()},
             "posts": posts,
             "messages": messages,
+            "threads": threads,
         }
         content = lzma.compress(json.dumps(
             data, ensure_ascii=False, default=str).encode())

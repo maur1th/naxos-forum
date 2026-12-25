@@ -7,7 +7,7 @@ from django.core.files.storage import storages
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from forum.models import Post
+from forum.models import Post, Thread
 from pm.models import Message
 from user.models import ForumUser
 from .anonymize_user import MEMBER_LINKS, MEMBER_ROWS, clear_cache
@@ -40,6 +40,7 @@ class Command(BaseCommand):
                     ("posts", Post, data["posts"]),
                     ("private messages", Message, data["messages"])):
                 self.restore_texts(label, model, changes)
+            self.restore_titles(data["threads"])
             self.restore_rows(user, data)
             if data["logo"]:
                 # The storage may pick another name if this one is taken
@@ -50,7 +51,8 @@ class Command(BaseCommand):
             ForumUser.objects.filter(pk=pk).update(**fields)
 
         clear_cache(pk, [c["pk"] for c in data["posts"]],
-                    [c["pk"] for c in data["messages"]])
+                    [c["pk"] for c in data["messages"]],
+                    [t["pk"] for t in data["threads"]])
         self.stdout.write(self.style.SUCCESS("Account restored."))
 
     def restore_texts(self, label, model, changes):
@@ -59,12 +61,32 @@ class Command(BaseCommand):
             if not model.objects.filter(
                 pk=change["pk"], content_plain=change["new"]
             ).update(content_plain=change["old"])]
+        self.report(label, changes, skipped)
+
+    def report(self, label, changes, skipped):
         self.stdout.write("Restored {}: {}".format(
             label, len(changes) - len(skipped)))
         if skipped:
             self.stdout.write(
                 "  Skipped, edited or deleted since. Ids: " +
                 ", ".join(map(str, skipped)))
+
+    def restore_titles(self, changes):
+        skipped = []
+        for change in changes:
+            thread = Thread.objects.select_for_update().filter(
+                pk=change["pk"], title=change["new"]).first()
+            if thread is None:
+                skipped.append(change["pk"])
+                continue
+            thread.title = change["old"]
+            thread.save()  # Makes a slug, in case the old one is taken
+            if not Thread.objects.filter(
+                    category=thread.category_id, slug=change["old_slug"]
+                    ).exclude(pk=thread.pk).exists():
+                Thread.objects.filter(pk=thread.pk).update(
+                    slug=change["old_slug"])
+        self.report("thread titles", changes, skipped)
 
     def restore_rows(self, user, data):
         for name in MEMBER_LINKS:

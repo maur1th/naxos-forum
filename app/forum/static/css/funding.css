@@ -89,3 +89,6 @@ html.dark .funding {
 .funding-table .total td { font-weight: bold; }
 .funding summary { cursor: pointer; display: list-item; }
 .funding .table-responsive { border: 0; }
+.funding-views { margin-bottom: 8px; }
+.funding-views > li > a { padding: 6px 12px; }
+html.dark .funding-views > li.active > a { color: #fff !important; }

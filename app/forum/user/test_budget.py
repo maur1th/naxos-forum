@@ -50,6 +50,25 @@ class SummarizeTests(SimpleTestCase):
         self.assertAlmostEqual(self.summary['monthly_cost'], 19 / 6)
         self.assertEqual(self.summary['months_left'], 4)
 
+    def test_amortized_reservation(self):
+        records = [record((2024, 12, 5), 100, 'someone'),
+                   record((2025, 2, 12), -72, 'AWS reservation'),
+                   record((2025, 3, 2), -5, 'aws')]
+        cash = summarize(records, today=date(2025, 4, 15))
+        self.assertEqual([m['expense'] for m in cash['months']],
+                         [0, 0, 72, 5, 0])
+        self.assertEqual((cash['balance'], cash['prepaid']), (23, 0))
+
+        smooth = summarize(records, today=date(2025, 4, 15), amortize=True)
+        self.assertEqual([m['expense'] for m in smooth['months']],
+                         [0, 0, 2, 7, 2])
+        # Cash in hand plus what is already paid for the 33 months to come
+        self.assertEqual((smooth['balance'], smooth['prepaid']), (89, 66))
+
+        ended = summarize(records, today=date(2028, 3, 1), amortize=True)
+        self.assertAlmostEqual(ended['balance'], 23)
+        self.assertEqual(ended['prepaid'], 0)
+
     def test_records_use_paris_dates(self):
         summary = summarize([BudgetRecord(
             date=datetime(2024, 12, 31, 23, 30, tzinfo=timezone.utc),

@@ -89,6 +89,15 @@ class MemberPagesTests(TestCase):
         self.assertContains(response, '14,50')
         self.assertNotContains(response, 'Jane')
 
+    def test_funding_page_amortized_view(self):
+        BudgetRecord.objects.create(amount=100, label='Jane Donor')
+        BudgetRecord.objects.create(amount=-36, label='AWS reservation')
+        url = reverse('user:funding')
+        self.assertContains(self.client.get(url), '64,00')
+        response = self.client.get(url, {'vue': 'lisse'})
+        self.assertContains(response, '99,00')
+        self.assertContains(response, '35,00 € déjà payés')
+
     def test_home_links_to_funding_page(self):
         self.assertContains(self.client.get(reverse('forum:top')),
                             f'href="{reverse("user:funding")}"')

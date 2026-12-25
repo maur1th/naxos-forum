@@ -126,7 +126,9 @@
       el(svg, "path", {class: "area", d: "M" + x(0) + "," + y(0) + "L" + points.join("L") + "L" + x(last) + "," + y(0) + "z"});
       el(svg, "path", {class: "line", d: "M" + points.join("L")});
       el(svg, "circle", {class: "dot", cx: x(last), cy: y(end), r: 5});
-      el(svg, "text", {class: "value", x: x(last) + 6, y: y(end) - 10, "text-anchor": "end"}, euros.format(end));
+      // Below the line when it comes down to the last point, if there is room
+      var below = last > 0 && data.months[last - 1].balance > end && y(end) + 28 < y(0);
+      el(svg, "text", {class: "value", x: x(last) + 6, y: y(end) + (below ? 20 : -10), "text-anchor": "end"}, euros.format(end));
     });
 
   chart("flow-chart", data.quarters,

@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Financement{% endblock title %}
 {% block content %}
-<link href="{% static 'css/funding.css' %}?v=1" rel="stylesheet">
+<link href="{% static 'css/funding.css' %}?v=2" rel="stylesheet">
 <ol class="breadcrumb">
     <li><a href="{% url 'forum:top' %}">Accueil</a></li>
     <li class="active">Financement</li>
@@ -11,11 +11,16 @@
 <p>Aucune donnée pour le moment.</p>
 {% else %}
 <div class="funding">
+  <ul class="nav nav-pills funding-views">
+    <li{% if not amortize %} class="active"{% endif %}><a href="{% url 'user:funding' %}">Trésorerie</a></li>
+    <li{% if amortize %} class="active"{% endif %}><a href="{% url 'user:funding' %}?vue=lisse">Coût lissé</a></li>
+  </ul>
+  <p class="funding-sub">{% if amortize %}La réservation du serveur, payée d'un coup pour trois ans, est répartie sur 36 mois.{% else %}Chaque dépense compte en entier le jour où elle est payée.{% endif %}</p>
   <div class="funding-tiles">
-    <div class="funding-card"><span>Solde actuel</span><strong>{{ summary.balance|floatformat:2 }} €</strong></div>
+    <div class="funding-card"><span>{% if amortize %}Solde lissé{% else %}Solde actuel{% endif %}</span><strong>{{ summary.balance|floatformat:2 }} €</strong>{% if amortize %}<small>Dont {{ summary.prepaid|floatformat:2 }} € déjà payés d'avance pour le serveur</small>{% endif %}</div>
     <div class="funding-card"><span>Total des recettes</span><strong>{{ summary.income.total|floatformat:2 }} €</strong></div>
     <div class="funding-card"><span>Total des dépenses</span><strong>{{ summary.expense.total|floatformat:2 }} €</strong></div>
-    <div class="funding-card"><span>Coût mensuel moyen (12 derniers mois)</span><strong>{{ summary.monthly_cost|floatformat:2 }} €</strong><small>Le solde couvre environ {{ summary.months_left }} mois</small></div>
+    <div class="funding-card"><span>Coût mensuel moyen (12 derniers mois)</span><strong>{{ summary.monthly_cost|floatformat:2 }} €</strong>{% if amortize %}<small>Réservation du serveur comprise</small>{% else %}<small>Le solde couvre environ {{ summary.months_left }} mois, hors réservation du serveur</small>{% endif %}</div>
   </div>
 
   <section class="funding-card">
@@ -66,6 +71,6 @@
   </section>
 </div>
 {{ chart_data|json_script:"funding-data" }}
-<script src="{% static 'js/funding.js' %}?v=1"></script>
+<script src="{% static 'js/funding.js' %}?v=2"></script>
 {% endif %}
 {% endblock content %}

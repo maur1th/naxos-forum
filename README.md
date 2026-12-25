@@ -92,7 +92,7 @@ This disables and clears the account, blanks the member's posts and private
 messages, and removes their quotes and @mentions from other members' posts and
 from the messages they received. Polls are kept.
 
-The images they pasted in messages stay on S3, at addresses that can't be
+The images they added to messages stay on S3, at addresses that can't be
 guessed: the command lists the `UploadedImage` ids, to delete by hand if needed.
 
 Everything removed is first saved to S3, in `member-backup/`
@@ -125,9 +125,9 @@ $ deployment/run-playbook.sh playbook.yml --check -e "app_version=<sha>"
 
 With Claude Code, `/deploy [PR number or SHA]` does this end to end.
 
-### Pasted images
+### Images in messages
 
-Images pasted in a message are resized to 1920 pixels at most, converted to
+Images pasted, dropped or picked in a message are resized to 1920 pixels at most, converted to
 WebP and stored in the media storage: `media/upload/` in the S3 bucket. The
 limits, chosen to keep the S3 bill low, are in `forum/images.py` and
 `DAILY_IMAGES` (`forum/views.py`).

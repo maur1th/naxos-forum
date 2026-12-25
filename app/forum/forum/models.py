@@ -278,7 +278,7 @@ class PollVote(models.Model):
 
 # Budget
 class UploadedImage(models.Model):
-    """An image pasted in a message, which only holds its address"""
+    """An image added to a message, which only holds its address"""
     author = models.ForeignKey(
         ForumUser, related_name='uploaded_images', on_delete=models.CASCADE)
     file = models.FileField(upload_to='upload/%Y/%m')

@@ -12,7 +12,7 @@ class MediaStorage(S3Boto3Storage):
 
     def get_object_parameters(self, name):
         params = super().get_object_parameters(name)
-        # Pasted images never change: let browsers keep them, S3 bills traffic
+        # These images never change: let browsers keep them, S3 bills traffic
         if name.startswith(self.location + "/" + UPLOAD_FOLDER):
             params["CacheControl"] = "public, max-age=31536000, immutable"
         return params

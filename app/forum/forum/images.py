@@ -1,4 +1,4 @@
-"""Shrink the images pasted in messages before they are stored."""
+"""Shrink the images added to messages before they are stored."""
 from io import BytesIO
 
 from PIL import Image, ImageOps

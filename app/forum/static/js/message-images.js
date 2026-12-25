@@ -1,5 +1,7 @@
-// Paste images in message fields: they are uploaded, then shown with [img].
+// Paste or drop images in message fields, or pick them with the toolbar button:
+// they are uploaded, then shown with [img].
 (function () {
+  var FIELD = 'textarea[name$="content_plain"]';
   var UPLOAD_URL = '/forum/upload_image/';
   var csrf = document.querySelector('meta[name="csrf-token"]');
   if (!csrf) return;
@@ -48,6 +50,11 @@
     });
   }
 
+  function showError(el, message) {
+    $('<p class="text-danger image-error" role="alert">')
+      .text(message).insertAfter(el);
+  }
+
   // The form can't be sent while images are missing from the text
   function addPending(form, change) {
     var pending = ($(form).data('pending-images') || 0) + change;
@@ -55,7 +62,7 @@
       .find('[type=submit]').prop('disabled', pending > 0);
   }
 
-  function pasteImage(el, file) {
+  function addImage(el, file) {
     var marker = "[Envoi de l'image " + (++count) + '…]';
     var start = el.selectionStart;
     replaceRange(el, start, el.selectionEnd, marker);
@@ -73,25 +80,60 @@
       replaceMarker('[img]' + url + '[/img]');
     }).catch(function (error) {
       replaceMarker('');
-      $('<p class="text-danger paste-image-error" role="alert">')
-        .text(error.message).insertAfter(el);
+      showError(el, error.message);
     }).then(function () {
       addPending(el.form, -1);
     });
   }
 
-  $(document).on('paste', 'textarea[name$="content_plain"]', function (event) {
-    var clipboard = event.originalEvent.clipboardData;
-    if (!clipboard) return;
-    var images = Array.from(clipboard.files).filter(function (file) {
+  function addFiles(el, files) {
+    var images = files.filter(function (file) {
       return file.type.indexOf('image/') === 0;
     });
+    $(el).siblings('.image-error').remove();
+    if (images.length < files.length) {
+      showError(el, 'Seules les images peuvent être ajoutées.');
+    }
+    images.forEach(function (file) { addImage(el, file); });
+  }
+
+  // Paste
+  $(document).on('paste', FIELD, function (event) {
+    var clipboard = event.originalEvent.clipboardData;
+    if (!clipboard || !clipboard.files.length) return;
     // Word and Excel add a picture of the copied text: paste the text
-    var isRichText = clipboard.types.indexOf('text/html') !== -1
-      && clipboard.getData('text/plain').trim();
-    if (!images.length || isRichText) return;
+    if (clipboard.types.indexOf('text/html') !== -1
+        && clipboard.getData('text/plain').trim()) return;
     event.preventDefault();
-    $(this).siblings('.paste-image-error').remove();
-    images.forEach(pasteImage.bind(null, this));
+    addFiles(this, Array.from(clipboard.files));
+  });
+
+  // Drag and drop. Files dropped beside the field are ignored: the browser
+  // would open them in place of the page, and the message would be lost.
+  $(document).on('dragover drop', function (event) {
+    var transfer = event.originalEvent.dataTransfer;
+    if (!transfer || Array.from(transfer.types).indexOf('Files') === -1
+        || !$(FIELD).length) return;
+    var field = $(event.target).closest(FIELD)[0];
+    event.preventDefault();
+    transfer.dropEffect = field ? 'copy' : 'none';
+    if (field && event.type === 'drop') {
+      addFiles(field, Array.from(transfer.files));
+    }
+  });
+
+  // Toolbar button, for the same field as the other buttons (see editor.js)
+  $(function () {
+    var $input = $('#upload-image-input');
+    $('#upload-image').click(function () {
+      // On touch screens, the tooltip would stay above the message
+      $(this).blur().tooltip('hide');
+      $input.click();
+    });
+    $input.change(function () {
+      var files = Array.from(this.files);
+      this.value = '';  // so that the same file can be picked again
+      addFiles($("textarea[id$='content_plain']")[0], files);
+    });
   });
 })();

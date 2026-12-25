@@ -715,7 +715,7 @@ class UserMentionsView(LoginRequiredMixin, ListView):
 @login_required
 @require_POST
 def upload_image(request):
-    """Store an image pasted in a message (see paste-image.js)"""
+    """Store an image added to a message (see message-images.js)"""
     day_ago = timezone.now() - datetime.timedelta(days=1)
     if request.user.uploaded_images.filter(
             created__gt=day_ago).count() >= DAILY_IMAGES:

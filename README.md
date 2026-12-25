@@ -119,6 +119,8 @@ key at `~/.ssh/tmaurin-change` and the vault password at `~/.vault_pass`
 ```bash
 # Deploy a specific commit (its images must have been pushed by CI)
 $ deployment/run-playbook.sh playbook.yml -e "app_version=<sha>"
+# Only the forum and its cache (add ",nginx" if the nginx role has changed)
+$ deployment/run-playbook.sh playbook.yml -e "app_version=<sha>" --tags forum
 # Dry run
 $ deployment/run-playbook.sh playbook.yml --check -e "app_version=<sha>"
 ```

@@ -52,6 +52,20 @@ site's `/version` page is behind the login, so check the container instead.)
 If it already prints `$SHA`, tell the user there is nothing to deploy and
 stop. Otherwise show what goes out with `git log --oneline <live>..$SHA`.
 
+Then choose what to redeploy. Only a full deploy recreates the `postgres`
+container, so its age tells whether one was already done today:
+
+```bash
+SSH 'date +%F; date -d "$(sudo docker inspect -f "{{.Created}}" postgres)" +%F'
+git diff --name-only <live>..$SHA -- deployment
+```
+
+- **Full** (no tags) if the two dates differ, or if the diff lists a file
+  outside `deployment/roles/forum/`, `deployment/roles/memcached/` and
+  `deployment/roles/nginx/`.
+- **Partial** otherwise: `--tags forum`, or `--tags forum,nginx` if the diff
+  lists a file in `deployment/roles/nginx/`.
+
 ## 3. Wait for the images
 
 1. Find the images run for the commit:
@@ -71,22 +85,26 @@ stop. Otherwise show what goes out with `git log --oneline <live>..$SHA`.
 ## 4. Run the playbook
 
 Ask the user to confirm: "Deploy `<short sha>` (`<commit subject>`) to
-geekattitude.org?" Go on only on a yes.
+geekattitude.org?", and say whether the deploy is full or partial. Go on only
+on a yes.
 
 Pin the version so the host pulls exactly the images CI pushed. The wrapper
 mounts `deployment/`, the SSH key and the vault password into the container
 read-only, and uses `deployment/ansible.cfg`:
 
 ```bash
-deployment/run-playbook.sh playbook.yml -e "app_version=$SHA"
+deployment/run-playbook.sh playbook.yml -e "app_version=$SHA"               # full
+deployment/run-playbook.sh playbook.yml -e "app_version=$SHA" --tags forum  # partial
 ```
 
 If anything about the run looks risky, do a dry run first by adding `--check`:
 it reports what would change without touching the host.
 
-This runs the whole playbook (Docker, Postgres, memcached, forum, certbot,
-nginx), which is how the project has always deployed. It stops and recreates
-every container, Postgres and nginx included, so the site is down briefly.
+A full deploy runs the whole playbook (Docker, Postgres, memcached, forum,
+certbot, nginx). It stops and recreates every container, Postgres and nginx
+included. A partial one recreates `forum` and `memcached` (whose cache holds
+HTML rendered by the previous version), reloads nginx, and leaves Postgres
+alone. The site is down briefly in both cases.
 The forum container runs `manage.py migrate` before starting gunicorn
 (`docker-entrypoint.sh`); if a migration fails, the container exits and
 restarts instead of serving.

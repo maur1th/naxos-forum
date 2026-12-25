@@ -1,4 +1,6 @@
 ---
+# Without tags, everything is redeployed. For a new version of the forum only,
+# use `--tags forum`, or `--tags forum,nginx` if the nginx role has changed.
 - hosts: app
   become: yes
   vars:
@@ -17,20 +19,30 @@
       # postgres-data-pg<old> volume and restore into a fresh cluster; the
       # forum is down meanwhile (see roles/postgres/tasks/upgrade_*.yml).
       version: "16"
+    # Tagged forum: the cache holds HTML rendered by the previous version
     - name: memcached
       version: "1.6"
+      tags: forum
     - name: forum
       network: "{{project_name}}"
+      tags: forum
     - name: certbot-ovh
       domains:
         - geekattitude.org
         - www.geekattitude.org
     - name: nginx
       version: "1.22"
+      tags: nginx
     # - name: metrics
     #   prometheus_version: latest  # until they have a better taging policy
     #   cadvisor_version: latest    # ...
   tasks:
+    # nginx only looks up the forum's address when it loads its configuration,
+    # and the new container may have another one.
+    - name: reload nginx
+      command: docker kill --signal=SIGHUP nginx
+      tags: forum
+
     # Reclaim hard drive space: the forum image is pulled under a new tag on
     # every release, so old versions are tagged-but-unused and only `-a` removes
     # them. Runs after all containers are (re)started, so in-use images are kept.
@@ -38,5 +50,6 @@
       command: docker system prune --all --force
       register: docker_prune
       changed_when: "'Total reclaimed space: 0B' not in docker_prune.stdout"
+      tags: always
 
 ...

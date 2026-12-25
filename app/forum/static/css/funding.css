@@ -1,0 +1,91 @@
+/* Funding page */
+.funding {
+    --surface: #fff;
+    --ink: #191919;
+    --muted: #666;
+    --grid: #e7e7e7;
+    --axis: #c2c2c2;
+    --income: #257de0;
+    --expense: #f47230;
+}
+html.dark .funding {
+    --surface: #22262e;
+    --ink: #d4d8e0;
+    --muted: #9aa3b0;
+    --grid: #313744;
+    --axis: #4a5162;
+    --income: #338ced;
+    --expense: #e76624;
+}
+.funding-card {
+    background: var(--surface);
+    border: 1px solid var(--grid);
+    border-radius: 4px;
+    color: var(--ink);
+    margin-bottom: 15px;
+    padding: 15px;
+}
+.funding-card h4 { margin: 0 0 2px; }
+.funding-tiles {
+    display: grid;
+    gap: 15px;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    margin-bottom: 15px;
+}
+.funding-tiles .funding-card { margin: 0; }
+.funding-tiles span, .funding-tiles strong, .funding-tiles small { display: block; }
+.funding-tiles strong { font-size: 24px; font-weight: 600; }
+.funding-tiles span, .funding-tiles small, .funding-sub, .funding-legend {
+    color: var(--muted);
+    font-size: 12px;
+}
+.funding-legend span { margin-right: 15px; }
+.funding-legend i {
+    border-radius: 2px;
+    display: inline-block;
+    height: 10px;
+    margin-right: 5px;
+    width: 10px;
+}
+.funding-legend .income { background: var(--income); }
+.funding-legend .expense { background: var(--expense); }
+.funding-chart { height: 240px; position: relative; }
+.funding-chart svg { display: block; overflow: visible; }
+.funding-chart text { fill: var(--muted); font-size: 11px; }
+.funding-chart text.value { fill: var(--ink); font-weight: 600; }
+.funding-chart .grid { stroke: var(--grid); }
+.funding-chart .axis { stroke: var(--axis); }
+.funding-chart .cursor { stroke: var(--muted); }
+.funding-chart .band { fill: var(--muted); opacity: .12; }
+.funding-chart .line { fill: none; stroke: var(--income); stroke-linejoin: round; stroke-width: 2; }
+.funding-chart .area { fill: var(--income); opacity: .1; }
+.funding-chart .dot { fill: var(--income); stroke: var(--surface); stroke-width: 2; }
+.funding-chart .income { fill: var(--income); }
+.funding-chart .expense { fill: var(--expense); }
+.funding-tip {
+    background: var(--surface);
+    border: 1px solid var(--axis);
+    border-radius: 4px;
+    color: var(--muted);
+    font-size: 12px;
+    padding: 6px 9px;
+    pointer-events: none;
+    position: absolute;
+    top: 0;
+    white-space: nowrap;
+    z-index: 2;
+}
+.funding-tip b { color: var(--ink); margin-right: 5px; }
+.funding-tip i {
+    display: inline-block;
+    height: 2px;
+    margin-right: 6px;
+    vertical-align: middle;
+    width: 12px;
+}
+.funding-table { font-variant-numeric: tabular-nums; margin: 10px 0; }
+.funding-table th, .funding-table td { text-align: right; }
+.funding-table th:first-child, .funding-table td:first-child { text-align: left; }
+.funding-table .total td { font-weight: bold; }
+.funding summary { cursor: pointer; display: list-item; }
+.funding .table-responsive { border: 0; }

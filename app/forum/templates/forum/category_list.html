@@ -82,6 +82,6 @@
     </div>
 </div>
 <div class="row">
-    <span class="label label-{{ budget_status }}">Financement : {{ budget_total|stringformat:"+d" }} euros</span>
+    <a href="{% url 'user:funding' %}" class="label label-{{ budget_status }}" title="Voir le détail du financement">Financement : {{ budget_total|stringformat:"+d" }} euros</a>
 </div>
 {% endblock %}

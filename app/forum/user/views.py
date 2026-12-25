@@ -17,6 +17,7 @@ from django.views.decorators.http import require_POST
 from django.db.models import Count, OuterRef, Subquery
 from django.db.models.functions import Lower
 
+from .budget import summarize
 from .forms import RegisterForm, UpdateUserForm, CrispyPasswordForm, BudgetRecordForm
 from .models import ForumUser
 from forum.models import BudgetRecord, Post, Thread
@@ -133,6 +134,20 @@ class BudgetView(LoginRequiredMixin, ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["form"] = BudgetRecordForm()
+        return context
+
+
+class FundingView(LoginRequiredMixin, TemplateView):
+    """Budget totals, open to every member (no donor name)."""
+    template_name = 'user/funding.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        summary = summarize(BudgetRecord.objects.all())
+        context['summary'] = summary
+        if summary:
+            context['chart_data'] = {
+                'months': summary['months'], 'quarters': summary['quarters']}
         return context
 
 

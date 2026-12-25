@@ -80,7 +80,8 @@ sudo docker exec forum python manage.py anonymize_user USERNAME
 
 It lists what would change. Look at the `CHECK BY HAND` ids first: quotes have
 no link to the original post, so they are found by name, or by text within the
-same thread or conversation. Then:
+same thread or conversation. If the member's name is distinctive, add `--names`
+to also replace it where others wrote it as plain text. Then:
 
 ```bash
 sudo docker exec forum python manage.py anonymize_user USERNAME --apply
@@ -93,7 +94,7 @@ from the messages they received. Thread titles and polls are kept.
 Everything removed is first saved to S3, in `member-backup/`
 (`app/forum/backups/` in development). If that fails, nothing changes. The
 backup holds personal data, avatar and password hash included. A lifecycle rule
-on the bucket, set by hand and not in Terraform, deletes it after 2 years. Until
+on the bucket, set by hand and not in Terraform, deletes it after 30 days. Until
 then, you can revert with the name the command printed (texts edited in the
 meantime are left alone and listed):
 

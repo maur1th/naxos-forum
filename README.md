@@ -69,6 +69,23 @@ Images are built by CI: once the `test` workflow passes on main,
 `latest`. To build an older commit, run the workflow by hand:
 `gh workflow run images.yml -f ref=<sha>`.
 
+## Anonymizing a member
+
+When a member asks for their data to be removed, run this in the `forum`
+container. It is a dry run until you add `--apply`:
+
+```bash
+python manage.py anonymize_user USERNAME
+python manage.py anonymize_user USERNAME --apply
+```
+
+It clears and disables the account, blanks every post, and removes the member's
+quotes and @mentions from other members' posts. **It can't be undone: back up
+the database first.** Quotes have no link to the original post, so they are
+found by name, or by text within the same thread. The `CHECK BY HAND` post ids
+need a manual look, ideally before `--apply`. Private messages, thread titles
+and polls are kept.
+
 ## Deployment
 
 ### Application

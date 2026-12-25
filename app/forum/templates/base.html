@@ -58,6 +58,7 @@
     <script src="{% static 'js/bootstrap.min.js' %}?v=3.4.1"></script>
     <script src="{% static 'js/bootstrap-colorpicker.min.js' %}"></script>  {# http://mjolnic.github.io/bootstrap-colorpicker/ #}
     <script src="{% static 'js/naxos.js' %}?v=6"></script>
+    {% if user.is_authenticated %}<script src="{% static 'js/message-images.js' %}?v=1" defer></script>{% endif %}
     {% get_media_prefix as media %}
   </head>
   <body>

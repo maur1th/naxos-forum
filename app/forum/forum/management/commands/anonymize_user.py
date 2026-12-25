@@ -216,6 +216,8 @@ class Command(BaseCommand):
                 "conversation_id")
             threads = self.rename_threads(scrubber, user) \
                 if options["names"] else []
+            self.report("CHECK BY HAND, uploaded images are not deleted",
+                        user.uploaded_images.values_list("pk", flat=True))
             if self.apply:
                 # A failed upload rolls everything back
                 backup = self.write_backup(

@@ -81,8 +81,12 @@
             <span class="glyphicon glyphicon-link"></span>
             <span style="font-family:serif"></span>
         </button>
-        <button tabindex="-1" type="button" class="btn btn-default" data-open-tag="[img]" data-close-tag="[/img]" data-toggle="tooltip" data-placement="bottom" data-container="body" title="Image">
+        <button tabindex="-1" type="button" class="btn btn-default" data-open-tag="[img]" data-close-tag="[/img]" data-toggle="tooltip" data-placement="bottom" data-container="body" title="Image (adresse web)">
             <span class="glyphicon glyphicon-picture"></span>
+            <span style="font-family:serif"></span>
+        </button>
+        <button tabindex="-1" type="button" class="btn btn-default" id="upload-image" data-toggle="tooltip" data-placement="bottom" data-container="body" title="Envoyer une image (vous pouvez aussi la coller ou la déposer dans le message)">
+            <span class="glyphicon glyphicon-open"></span>
             <span style="font-family:serif"></span>
         </button>
         <button tabindex="-1" type="button" class="btn btn-default" data-open-tag="[video]" data-close-tag="[/video]" data-toggle="tooltip" data-placement="bottom" data-container="body" title="Vidéo">
@@ -99,4 +103,6 @@
         <span style="font-family:serif"></span>
     </button>
 </div>
+{# HEIC is left out on purpose: iOS then converts the photos to JPEG #}
+<input type="file" id="upload-image-input" class="hidden" accept="image/png,image/jpeg,image/gif,image/webp" multiple>
 <br>

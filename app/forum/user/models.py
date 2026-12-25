@@ -1,5 +1,6 @@
 from django.db import models
 from django.contrib.auth.models import AbstractUser
+from django.db.models.functions import Lower
 from django.db.models.signals import m2m_changed, post_delete, post_save
 from django.dispatch import receiver
 from django.core.cache import cache
@@ -8,11 +9,13 @@ from django.utils import timezone
 
 from forum.util import keygen
 
+import calendar
 import datetime
 
 FORUM_INIT = timezone.make_aware(datetime.datetime(2013, 1, 1))
 # Cached list of "@username" of active members (mention autocomplete)
 MENTION_USERS_KEY = 'mention_users'
+BIRTHDAYS_TIMEOUT = 24 * 60 * 60  # seconds; the key changes every day
 
 
 # Model classes
@@ -41,6 +44,13 @@ class ForumUser(AbstractUser):
     website = models.URLField(
         blank=True,
         verbose_name='Site web')
+    birthday = models.DateField(
+        blank=True,
+        null=True,
+        verbose_name='Date de naissance')
+    birthdayVisible = models.BooleanField(
+        default=False,
+        verbose_name='Annoncer mon anniversaire aux autres membres')
     pmReadCaret = models.ManyToManyField('pm.Message', blank=True)
     pmUnreadCount = models.IntegerField(default=0)
     newMention = models.BooleanField(default=False)
@@ -136,6 +146,38 @@ class TokenPool(models.Model):
         return self.token
 
 
+# Birthdays
+def birthdays_key(date):
+    return f"birthdays/{date.isoformat()}"
+
+
+def celebrated_days(date):
+    """The (month, day) of the birthdays celebrated on this date.
+
+    Those of 29 February are celebrated on the 28th in common years.
+    """
+    days = [(date.month, date.day)]
+    if days == [(2, 28)] and not calendar.isleap(date.year):
+        days.append((2, 29))
+    return days
+
+
+def birthdays_today():
+    """Return {pk: username} of members who show a birthday that is today."""
+    today = timezone.localdate()
+    birthdays = cache.get(birthdays_key(today))
+    if birthdays is None:
+        days = models.Q()
+        for month, day in celebrated_days(today):
+            days |= models.Q(birthday__month=month, birthday__day=day)
+        birthdays = dict(
+            ForumUser.objects
+            .filter(days, birthdayVisible=True, is_active=True)
+            .order_by(Lower('username')).values_list('pk', 'username'))
+        cache.set(birthdays_key(today), birthdays, BIRTHDAYS_TIMEOUT)
+    return birthdays
+
+
 # Model signal handlers
 @receiver(post_save, sender=ForumUser)
 def update_user_cache(instance, **kwargs):
@@ -154,6 +196,25 @@ def update_mention_users_cache(instance, created, **kwargs):
 @receiver(post_delete, sender=ForumUser)
 def delete_mention_users_cache(instance, **kwargs):
     cache.delete(MENTION_USERS_KEY)
+
+
+@receiver(post_save, sender=ForumUser)
+def update_birthdays_cache(instance, **kwargs):
+    """Drop today's birthdays when this member's entry is out of date."""
+    today = timezone.localdate()
+    birthdays = cache.get(birthdays_key(today))
+    if birthdays is None:
+        return
+    birthday = instance.birthday
+    shown = instance.is_active and instance.birthdayVisible and birthday \
+        and (birthday.month, birthday.day) in celebrated_days(today)
+    if birthdays.get(instance.pk) != (instance.username if shown else None):
+        cache.delete(birthdays_key(today))
+
+
+@receiver(post_delete, sender=ForumUser)
+def delete_birthdays_cache(instance, **kwargs):
+    cache.delete(birthdays_key(timezone.localdate()))
 
 
 @receiver(post_save, sender=Bookmark)

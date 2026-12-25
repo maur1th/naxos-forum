@@ -10,6 +10,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from pm.models import Conversation, Message
 from user.models import Bookmark, ForumUser
@@ -37,7 +38,8 @@ class AnonymizeUserTests(TestCase):
         self.addCleanup(settings_.disable)
         self.bob = ForumUser.objects.create_user(
             'Bob.42', 'bob@example.org', 'pw', quote='Hi',
-            website='http://bob.example.org', emailVisible=True)
+            website='http://bob.example.org', emailVisible=True,
+            birthday=timezone.localdate(), birthdayVisible=True)
         self.eve = ForumUser.objects.create_user('eve', 'e@example.org', 'pw')
         self.cat = Category.objects.create(slug='g', title='G', subtitle='s')
         self.thread = Thread.objects.create(
@@ -88,6 +90,8 @@ class AnonymizeUserTests(TestCase):
             (self.bob.email, self.bob.quote, self.bob.website), ('', '', ''))
         self.assertFalse(self.bob.is_active)
         self.assertFalse(self.bob.emailVisible)
+        self.assertIsNone(self.bob.birthday)
+        self.assertFalse(self.bob.birthdayVisible)
         self.assertFalse(self.bob.has_usable_password())
         self.assertEqual(self.post.content_plain, REMOVED)
         self.assertIsNone(self.post.modified)

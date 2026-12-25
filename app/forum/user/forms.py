@@ -6,6 +6,7 @@ from django.template.defaultfilters import filesizeformat
 from django.core.files.images import get_image_dimensions
 from django.core.files.uploadedfile import UploadedFile
 from django.urls import reverse
+from django.utils import timezone
 
 # Fix ugettext error: https://stackoverflow.com/a/75347232
 import django
@@ -129,13 +130,22 @@ class UpdateUserForm(UniqueEmailMixin, forms.ModelForm):
             Field('quote'),
             Field('website', placeholder="http://"),
             Field('logo', template="user/logoInput.html"),
+            Field('birthday'),
             HTML('<label class="control-label">Autres préférences</label>'),
             Field('emailVisible'),
+            Field('birthdayVisible'),
             Field('showSmileys'),
             Field('fullscreen'),
             Field('showLogosOnSmartphone'),
             Field('token'),
         )
+
+    def clean_birthday(self):
+        birthday = self.cleaned_data['birthday']
+        if birthday and birthday > timezone.localdate():
+            raise forms.ValidationError(
+                "La date de naissance ne peut pas être dans le futur.")
+        return birthday
 
     def clean_token(self, *args, **kwargs):
         token = self.cleaned_data['token']
@@ -170,7 +180,20 @@ class UpdateUserForm(UniqueEmailMixin, forms.ModelForm):
         model = ForumUser
         fields = ('email', 'emailVisible',
                   'logo', 'quote', 'website', 'showSmileys', 'fullscreen',
-                  'showLogosOnSmartphone')
+                  'showLogosOnSmartphone', 'birthday', 'birthdayVisible')
+        widgets = {
+            # Browsers only accept the ISO format in date inputs
+            'birthday': forms.DateInput(
+                format='%Y-%m-%d', attrs={'type': 'date'}),
+        }
+        help_texts = {
+            'birthday': (
+                "Facultatif. La date complète n'est jamais affichée aux "
+                "autres membres."),
+            'birthdayVisible': (
+                "Le jour de votre anniversaire, votre pseudonyme apparaît "
+                "dans la barre de navigation. Votre âge n'est pas affiché."),
+        }
 
 
 class CrispyPasswordForm(PasswordChangeForm):

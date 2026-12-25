@@ -16,7 +16,7 @@ from django.utils import timezone
 from forum.models import Post, Preview, Thread, UserMentions
 from pm.models import Message
 from user.models import (
-    MENTION_USERS_KEY, Bookmark, CategoryTimeStamp, ForumUser)
+    MENTION_USERS_KEY, Bookmark, CategoryTimeStamp, ForumUser, birthdays_key)
 
 REMOVED = "[i]Message supprimé[/i]"
 # Shorter unattributed quotes ("merci", "+1") could be anybody's
@@ -160,8 +160,9 @@ def clear_cache(user_pk, posts, messages, renamed_threads):
     threads.update(renamed_threads)
     threads.update(Post.objects.filter(pk__in=posts)
                    .values_list("thread_id", flat=True))
-    keys = [MENTION_USERS_KEY, f"user/{user_pk}",
-            f"user/{user_pk}/is_online", f"bookmark/{user_pk}"]
+    keys = [MENTION_USERS_KEY, birthdays_key(timezone.localdate()),
+            f"user/{user_pk}", f"user/{user_pk}/is_online",
+            f"bookmark/{user_pk}"]
     keys += [f"post/{pk}/html" for pk in posts]
     keys += [f"message/{pk}/html" for pk in messages]
     for pk in threads:  # Cached latest posts hold the post's text
@@ -343,6 +344,7 @@ class Command(BaseCommand):
         ForumUser.objects.filter(pk=user.pk).update(
             username=new_name, first_name="", last_name="", email="",
             password=make_password(None), is_active=False, emailVisible=False,
+            birthday=None, birthdayVisible=False,
             logo="", quote="", website="", last_login=None, last_seen=None,
             pmUnreadCount=0, newMention=False)
         for name in MEMBER_LINKS:

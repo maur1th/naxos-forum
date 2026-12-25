@@ -143,7 +143,9 @@ class FundingView(LoginRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        summary = summarize(BudgetRecord.objects.all())
+        amortize = self.request.GET.get('vue') == 'lisse'
+        summary = summarize(BudgetRecord.objects.all(), amortize=amortize)
+        context['amortize'] = amortize
         context['summary'] = summary
         if summary:
             context['chart_data'] = {

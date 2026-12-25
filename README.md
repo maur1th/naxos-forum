@@ -90,11 +90,12 @@ This disables and clears the account, blanks the member's posts and private
 messages, and removes their quotes and @mentions from other members' posts and
 from the messages they received. Thread titles and polls are kept.
 
-Everything removed is first saved to S3, in `db-backup/` next to the database
-dumps (`app/forum/backups/` in development). If that fails, nothing changes.
-The backup holds personal data, avatar and password hash included: delete it
-once it is no longer needed. To revert, use the name the command printed
-(texts edited in the meantime are left alone and listed):
+Everything removed is first saved to S3, in `member-backup/`
+(`app/forum/backups/` in development). If that fails, nothing changes. The
+backup holds personal data, avatar and password hash included. A lifecycle rule
+on the bucket, set by hand and not in Terraform, deletes it after 2 years. Until
+then, you can revert with the name the command printed (texts edited in the
+meantime are left alone and listed):
 
 ```bash
 sudo docker exec forum python manage.py restore_user member-ID-DATE.json.xz

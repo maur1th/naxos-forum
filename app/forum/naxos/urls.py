@@ -24,7 +24,7 @@ if settings.DEBUG and os.environ["LOCAL_ENV"] == "1":
     import debug_toolbar
     urlpatterns += [
         path('__debug__/', include(debug_toolbar.urls)),
-        path('media/<slug:path>', serve, {
+        path('media/<path:path>', serve, {
                 'document_root': settings.MEDIA_ROOT
         }),
     ]

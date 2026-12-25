@@ -6,23 +6,27 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.cache import cache
 from django.core.cache.utils import make_template_fragment_key
+from django.core.files.base import ContentFile
 from django.db import transaction
 from django.db.models import Count, F, Min, OuterRef, Q, Subquery, Sum
 from django.db.models.functions import Coalesce, Lower
-from django.http import HttpResponseRedirect
+from django.http import HttpResponseRedirect, JsonResponse
 from django.views.decorators.http import require_POST
 from django.core.exceptions import PermissionDenied, ObjectDoesNotExist
 from django.contrib import messages
 from django.utils import timezone
 from django.conf import settings
 
+import datetime
 import math
 import re
+import uuid
 from urllib.parse import urlencode
 
-from .models import BudgetRecord, Category, Thread, Post, Preview, PollQuestion, PollChoice, PollVote, UserMentions
+from .models import BudgetRecord, Category, Thread, Post, Preview, PollQuestion, PollChoice, PollVote, UploadedImage, UserMentions
 from .forms import PostForm, PollThreadForm, QuestionForm, \
     ChoicesFormSet, FormSetHelper
+from .images import InvalidImage, shrink
 from .util import get_query
 from utils.renderer import UserReferences
 from user.models import Bookmark, CategoryTimeStamp, ForumUser, \
@@ -30,6 +34,7 @@ from user.models import Bookmark, CategoryTimeStamp, ForumUser, \
 
 THREADVIEW_PAGINATE_BY = 30
 POSTVIEW_PAGINATE_BY = 30
+DAILY_IMAGES = 50  # per member, to keep the S3 bill low
 
 
 # Helpers #
@@ -705,3 +710,27 @@ class UserMentionsView(LoginRequiredMixin, ListView):
         context = super().get_context_data(**kwargs)
         add_post_pages(context['object_list'])
         return context
+
+
+@login_required
+@require_POST
+def upload_image(request):
+    """Store an image pasted in a message (see paste-image.js)"""
+    day_ago = timezone.now() - datetime.timedelta(days=1)
+    if request.user.uploaded_images.filter(
+            created__gt=day_ago).count() >= DAILY_IMAGES:
+        return JsonResponse({'error': "Vous avez atteint la limite de {} "
+                             "images par jour.".format(DAILY_IMAGES)},
+                            status=429)
+    upload = request.FILES.get('image')
+    if upload is None:
+        return JsonResponse({'error': "Aucune image reçue."}, status=400)
+    try:
+        content, extension = shrink(upload)
+    except InvalidImage as e:
+        return JsonResponse({'error': str(e)}, status=400)
+    # The name can't be guessed: whoever has the address can see the image
+    image = UploadedImage.objects.create(
+        author=request.user,
+        file=ContentFile(content, '{}.{}'.format(uuid.uuid4(), extension)))
+    return JsonResponse({'url': request.build_absolute_uri(image.file.url)})

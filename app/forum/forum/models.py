@@ -277,6 +277,20 @@ class PollVote(models.Model):
 
 
 # Budget
+class UploadedImage(models.Model):
+    """An image pasted in a message, which only holds its address"""
+    author = models.ForeignKey(
+        ForumUser, related_name='uploaded_images', on_delete=models.CASCADE)
+    file = models.FileField(upload_to='upload/%Y/%m')
+    created = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        indexes = [models.Index(fields=['author', 'created'])]
+
+    def __str__(self):
+        return self.file.name
+
+
 class BudgetRecord(models.Model):
     date = models.DateTimeField(default=timezone.now)
     amount = models.FloatField()

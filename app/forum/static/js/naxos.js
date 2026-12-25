@@ -1,32 +1,3 @@
-// regex
-// http://james.padolsey.com/javascript/regex-selector-for-jquery/
-jQuery.expr[':'].regex = function(elem, index, match) {
-var matchParams = match[3].split(','),
-    validLabels = /^(data|css):/,
-    attr = {
-        method: matchParams[0].match(validLabels) ?
-                    matchParams[0].split(':')[0] : 'attr',
-        property: matchParams.shift().replace(validLabels,'')
-    },
-    regexFlags = 'ig',
-    regex = new RegExp(matchParams.join('').replace(/^\s+|\s+$/g,''), regexFlags);
-return regex.test(jQuery(elem)[attr.method](attr.property));
-};
-
-// Replace the selection of a text field, then move the caret and scroll to it.
-// execCommand is deprecated but it is the only way to keep the undo history.
-function replaceSelection($textarea, text, caret) {
-    var el = $textarea[0];
-    el.focus();
-    if (!document.execCommand('insertText', false, text)) {
-        el.setRangeText(text);
-    }
-    el.setSelectionRange(caret, caret);
-    // Focusing again scrolls to the caret
-    el.blur();
-    el.focus();
-}
-
 // Document ready jquery
 $(document).ready(function (){
   // Dark theme toggle: flip the `dark` class on <html> and remember the choice.

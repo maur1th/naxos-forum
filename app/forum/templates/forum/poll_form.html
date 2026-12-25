@@ -38,7 +38,7 @@
     // Smiley-related js
     $('#all-smileys-panel').removeClass("col-xs-12").addClass("col-xs-5");
     // Poll-related js
-    var $optionalChoices = $('div:regex(id,^div_id_choices-[2-9])').hide();
+    var $optionalChoices = $("div[id^='div_id_choices']").slice(2).hide();
     // Show the optional choices up to the last filled one, so that none is
     // hidden after a validation error or when coming back from the preview
     function showFilledChoices() {
@@ -56,7 +56,7 @@
             }
         }
     }
-    $('label:regex(for,^id_choices)').text(function(index) {
+    $("label[for^='id_choices']").text(function(index) {
         return "Choix " + (index + 1);
     });
     $('#less').attr("disabled", "true");

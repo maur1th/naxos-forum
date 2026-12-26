@@ -125,6 +125,10 @@ $ deployment/run-playbook.sh playbook.yml -e "app_version=<sha>" --tags forum
 $ deployment/run-playbook.sh playbook.yml --check -e "app_version=<sha>"
 ```
 
+The move to an IPv6-only host behind Cloudflare is described in
+[docs/ipv6-migration.md](docs/ipv6-migration.md). `NAXOS_INVENTORY=hosts-ipv6`
+targets that host instead of the current one.
+
 With Claude Code, `/deploy [PR number or SHA]` does this end to end.
 
 ### Images in messages

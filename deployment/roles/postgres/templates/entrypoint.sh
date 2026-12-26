@@ -2,6 +2,9 @@
 set -ex
 
 export S3_BUCKET={{aws_storage_bucket_name}}
+# S3's default endpoint has no IPv6 address, the dualstack one does
+export AWS_DEFAULT_REGION=eu-west-1
+export AWS_USE_DUALSTACK_ENDPOINT=true
 
 pg_dumpall -h db -p 5432 -U postgres > db.out
 apt-get update

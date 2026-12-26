@@ -1,0 +1,21 @@
+# {{ ansible_managed }}
+#
+# This host has no public IPv4 address, but containers have a private one and
+# try IPv4 first (their IPv6 address is private too, and RFC 6724 ranks that
+# below IPv4). AWS drops those packets silently, so every outbound connection
+# would hang for minutes. Refusing them makes clients move on to IPv6 at once.
+# 169.254.0.0/16 stays open: the instance role's credentials come from there.
+[Unit]
+Description=Refuse outbound IPv4 connections from containers
+After=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'iptables -C $RULE 2>/dev/null || iptables -I $RULE'
+ExecStop=/bin/sh -c 'iptables -D $RULE'
+Environment="RULE=DOCKER-USER -o {{ansible_default_ipv4.interface}} ! -d 169.254.0.0/16 -p tcp -m conntrack --ctstate NEW -j REJECT --reject-with tcp-reset"
+
+[Install]
+WantedBy=docker.service

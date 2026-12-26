@@ -1,0 +1,5 @@
+---
+# Subnet of Docker's default bridge on the IPv6-only host. Same private /48 as
+# the networks in the docker_network role.
+docker_bridge_ipv6_subnet: "fd5c:8a3e:71d4::/64"
+...

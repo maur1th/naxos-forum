@@ -5,3 +5,4 @@ geekattitude.org
 ansible_python_interpreter=/usr/bin/python2
 ansible_user=ec2-user
 debug_mode=False
+ipv6_only=False

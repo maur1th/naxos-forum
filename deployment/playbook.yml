@@ -27,6 +27,13 @@
       network: "{{project_name}}"
       tags: forum
     - name: certbot-ovh
+      when: not ipv6_only | bool
+      domains:
+        - geekattitude.org
+        - www.geekattitude.org
+    # OVH's API has no IPv6 address, so the IPv6-only host uses Cloudflare DNS.
+    - name: certbot-cloudflare
+      when: ipv6_only | bool
       domains:
         - geekattitude.org
         - www.geekattitude.org

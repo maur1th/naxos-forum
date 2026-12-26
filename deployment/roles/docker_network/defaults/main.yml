@@ -1,3 +1,10 @@
 ---
 networks: []
+
+# Only used on the IPv6-only host. Docker 25 needs an explicit IPv6 subnet for
+# each network. fd5c:8a3e:71d4::/64 is the default bridge (docker role).
+ipv6_subnets:
+  postgres: "fd5c:8a3e:71d4:1::/64"
+  nginx: "fd5c:8a3e:71d4:2::/64"
+  naxos: "fd5c:8a3e:71d4:3::/64"
 ...

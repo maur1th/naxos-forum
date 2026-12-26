@@ -1,0 +1,48 @@
+---
+- name: check the Cloudflare API token is set
+  assert:
+    that: dns_cloudflare_api_token is truthy
+    fail_msg: Set dns_cloudflare_api_token (vaulted) in group_vars/app.yml
+    quiet: yes
+
+- name: Add Cloudflare API credentials
+  template:
+    src: cloudflare.ini
+    dest: "{{ansible_env.HOME}}/"
+    owner: root
+    group: root
+    mode: 0600
+  diff: no
+
+- name: Check if {{domains[0]}} is already configured
+  stat:
+    path: /etc/letsencrypt/live/{{domains[0]}}
+  register: domain_path
+
+- name: Initial cert request for {{domains[0]}}
+  docker_container:
+    name: certbot
+    image: certbot/dns-cloudflare:arm64v8-latest
+    volumes:
+      - "{{ansible_env.HOME}}/cloudflare.ini:/cloudflare.ini:ro"
+      - "/etc/letsencrypt:/etc/letsencrypt"
+      - "/var/lib/letsencrypt:/var/lib/letsencrypt"
+    command: certonly --dns-cloudflare --dns-cloudflare-credentials /cloudflare.ini --dns-cloudflare-propagation-seconds 30 -d {{' -d '.join(domains)}} -m {{email_address}} --non-interactive --agree-tos --expand
+    detach: no
+    cleanup: yes
+  when: domain_path.stat.isdir is not defined
+
+# See the certbot-ovh role for why there is no `-it` and no random sleep.
+- name: Add Certbot renew cron job
+  cron:
+    name: "certbot renew"
+    minute: "0"
+    hour: "4"
+    job: >
+      docker run --rm --name certbot-cron
+      -v {{ansible_env.HOME}}/cloudflare.ini:/cloudflare.ini:ro
+      -v /etc/letsencrypt:/etc/letsencrypt
+      -v /var/lib/letsencrypt:/var/lib/letsencrypt
+      certbot/dns-cloudflare:arm64v8-latest renew --no-random-sleep-on-renew
+      && docker kill --signal=SIGHUP nginx
+...

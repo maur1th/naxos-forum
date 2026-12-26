@@ -42,10 +42,13 @@ database is small, and a dump and restore is enough for the rare host change.
 console still can, and the data would go with it.
 
 ```bash
-cd terraform/server && terraform plan   # must only add; aws_instance.this unchanged
+cd terraform/server && terraform plan   # 6 to add, nothing to destroy, aws_instance.this unchanged
 terraform apply
 terraform output ipv6_host_address
 ```
+
+The new host shares the default VPC, which gets an IPv6 range. It has its own
+subnet and route table, so the current host's network does not change.
 
 In Cloudflare, add an `origin` AAAA record with that address, **DNS only**: it
 is the name Ansible uses for SSH.

@@ -1,7 +1,7 @@
 # IPv6-only production host (issue #236), built next to aws_instance.this.
 #
-# It gets its own VPC, so nothing here touches the network of the current host.
-# It has no public IPv4 address: AWS bills those by the hour, whether they are
+# It shares the default VPC with the current host, but has its own subnet and
+# route table: the current host's subnet and routes do not change. It has no public IPv4 address: AWS bills those by the hour, whether they are
 # auto-assigned or Elastic. IPv4 visitors come in through Cloudflare's proxy.
 
 data "aws_ami" "al2023" {
@@ -20,27 +20,26 @@ data "aws_ami" "al2023" {
   owners = ["amazon"]
 }
 
-resource "aws_vpc" "ipv6" {
-  cidr_block                       = "10.236.0.0/24"
+resource "aws_vpc_ipv6_cidr_block_association" "this" {
+  vpc_id                           = data.aws_vpc.selected.id
   assign_generated_ipv6_cidr_block = true
-  enable_dns_support               = true
-  enable_dns_hostnames             = true
-
-  tags = local.tags
 }
 
-resource "aws_internet_gateway" "ipv6" {
-  vpc_id = aws_vpc.ipv6.id
-
-  tags = local.tags
+# The default VPC comes with an internet gateway, which also carries IPv6.
+data "aws_internet_gateway" "default" {
+  filter {
+    name   = "attachment.vpc-id"
+    values = [data.aws_vpc.selected.id]
+  }
 }
 
 resource "aws_subnet" "ipv6" {
-  vpc_id = aws_vpc.ipv6.id
+  vpc_id = data.aws_vpc.selected.id
   # Same zone as the current host, in case the reservation is zonal.
-  availability_zone               = aws_instance.this.availability_zone
-  cidr_block                      = aws_vpc.ipv6.cidr_block
-  ipv6_cidr_block                 = cidrsubnet(aws_vpc.ipv6.ipv6_cidr_block, 8, 0)
+  availability_zone = aws_instance.this.availability_zone
+  # Near the end of the VPC's range: the default subnets are at the start.
+  cidr_block                      = cidrsubnet(data.aws_vpc.selected.cidr_block, 8, 240)
+  ipv6_cidr_block                 = cidrsubnet(aws_vpc_ipv6_cidr_block_association.this.ipv6_cidr_block, 8, 0)
   assign_ipv6_address_on_creation = true
   map_public_ip_on_launch         = false
 
@@ -49,11 +48,11 @@ resource "aws_subnet" "ipv6" {
 
 # No 0.0.0.0/0 route: without a public IPv4 address it would lead nowhere.
 resource "aws_route_table" "ipv6" {
-  vpc_id = aws_vpc.ipv6.id
+  vpc_id = data.aws_vpc.selected.id
 
   route {
     ipv6_cidr_block = "::/0"
-    gateway_id      = aws_internet_gateway.ipv6.id
+    gateway_id      = data.aws_internet_gateway.default.id
   }
 
   tags = local.tags
@@ -66,7 +65,7 @@ resource "aws_route_table_association" "ipv6" {
 
 resource "aws_security_group" "ipv6" {
   name   = "${local.name}-ipv6"
-  vpc_id = aws_vpc.ipv6.id
+  vpc_id = data.aws_vpc.selected.id
 
   ingress {
     description      = "SSH"

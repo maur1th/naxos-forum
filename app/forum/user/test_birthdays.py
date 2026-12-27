@@ -109,6 +109,18 @@ class BirthdayTests(TestCase):
             self.client.get(url)
         self.assertFalse([q for q in ctx if 'birthday" IN' in q['sql']])
 
+    def test_members_list_shows_visible_birthdays(self):
+        self.member('zoe', '05-01')
+        self.member('leap', '02-29', is_active=False)
+        self.member('hidden', '08-23', visible=False)
+        self.member('unset', '')
+        self.client.force_login(self.reader)
+        response = self.client.get(reverse('user:members'))
+        self.assertContains(response, '1 mai')
+        self.assertContains(response, '29 février')
+        self.assertNotContains(response, '23 août')
+        self.assertNotContains(response, 'None')
+
     def test_visitors_see_nothing(self):
         self.member('zoe', '05-17')
         self.assertNotContains(

@@ -73,6 +73,13 @@ class ForumUser(AbstractUser):
         ordering = ["pk"]
 
     @property
+    def birthday_date(self):
+        """The birthday as a date in a leap year, for display, or None."""
+        if not self.birthday:
+            return None
+        return datetime.date.fromisoformat(f'2000-{self.birthday}')
+
+    @property
     def is_online(self):
         key = f"user/{self.pk}/is_online"
         return bool(cache.get(key))

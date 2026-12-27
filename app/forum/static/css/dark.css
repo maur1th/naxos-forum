@@ -360,8 +360,6 @@ html.dark code, html.dark pre, html.dark kbd, html.dark samp {
    FOOTER
    ============================================================ */
 html.dark .footer {
-    background-color: var(--ga-navbar-bg) !important;
-    border-top: 1px solid var(--ga-border) !important;
     color: var(--ga-text-muted) !important;
 }
 html.dark .footer a {

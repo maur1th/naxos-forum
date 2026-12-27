@@ -8,23 +8,25 @@
 
 /* ============================================================
    VARIABLES DE COULEURS
+   Gris neutres, comme le thème clair : seuls les en-têtes, les liens
+   et les éléments actifs sont bleus.
    ============================================================ */
 html.dark {
-    --ga-bg:           #1a1d23;   /* fond principal */
-    --ga-bg-2:         #22262e;   /* fond secondaire (posts, tableaux) */
-    --ga-bg-3:         #2a2f3a;   /* fond tertiaire (hover, zebra) */
-    --ga-bg-4:         #313744;   /* fond quaternaire (post-author) */
-    --ga-border:       #3a4050;   /* bordures */
-    --ga-text:         #d4d8e0;   /* texte principal */
-    --ga-text-muted:   #8892a0;   /* texte secondaire */
+    --ga-bg:           #1b1b1b;   /* fond principal */
+    --ga-bg-2:         #262626;   /* fond secondaire (posts, tableaux) */
+    --ga-bg-3:         #2a2a2a;   /* fond tertiaire (hover, zebra) */
+    --ga-bg-4:         #303030;   /* fond quaternaire (survol) */
+    --ga-author-bg:    #2c2c2c;   /* colonne auteur des posts */
+    --ga-border:       #383838;   /* bordures */
+    --ga-text:         #d6d6d6;   /* texte principal */
+    --ga-text-muted:   #a3a3a3;   /* texte secondaire */
     --ga-accent:       #5171ae;   /* bleu accent (inchangé par rapport au site) */
-    --ga-accent-dark:  #3d5580;   /* bleu foncé pour gradients */
     --ga-link:         #7eaadd;   /* liens */
     --ga-link-hover:   #a8c8f0;   /* liens au survol */
-    --ga-navbar-bg:    #12151a;   /* fond navbar */
-    --ga-input-bg:     #2a2f3a;   /* fond inputs */
-    --ga-code-bg:      #1e2228;   /* fond code/pre */
-    --ga-blockquote-bg:#252930;   /* fond citations */
+    --ga-navbar-bg:    #202020;   /* fond navbar */
+    --ga-input-bg:     #2a2a2a;   /* fond inputs */
+    --ga-code-bg:      #1f1f1f;   /* fond code/pre */
+    --ga-blockquote-bg:#1f1f1f;   /* fond citations */
 }
 
 /* ============================================================
@@ -125,16 +127,19 @@ html.dark .breadcrumb > .active {
 /* ============================================================
    TABLE PRINCIPALE (#view) — accueil & liste topics
    ============================================================ */
-html.dark table#view thead {
-    background: linear-gradient(var(--ga-accent-dark), var(--ga-accent)) !important;
+/* Le dégradé des en-têtes est celui de naxos.css. Les lignes se fondent
+   dans le fond de page, comme en clair. */
+html.dark table#view,
+html.dark table#view thead th {
+    border-color: var(--ga-bg) !important;
 }
 html.dark table#view tbody td {
     background-color: var(--ga-bg-2) !important;
-    border-color: var(--ga-border) !important;
+    border-color: var(--ga-bg) !important;
     color: var(--ga-text) !important;
 }
 html.dark table#view tbody td.importantData {
-    background-color: var(--ga-bg-3) !important;
+    background-color: #292929 !important;
 }
 html.dark table#view tbody tr:hover td {
     background-color: var(--ga-bg-4) !important;
@@ -160,20 +165,37 @@ html.dark .table-hover > tbody > tr:hover {
 }
 
 /* ============================================================
+   ÉTOILES DE LECTURE — contour de la même teinte que le fond,
+   sinon les branches paraissent noires
+   ============================================================ */
+html.dark .star-unread {
+    fill: #f0484b;
+    stroke: #f0484b;
+}
+html.dark .star-unread_contributor {
+    fill: #4d94db;
+    stroke: #4d94db;
+}
+html.dark .star-read {
+    fill: var(--ga-bg-4);
+    stroke: #757575;
+}
+html.dark .star-read_contributor {
+    fill: #858585;
+    stroke: #858585;
+}
+
+/* ============================================================
    POSTS (page topic)
    ============================================================ */
-html.dark div.post-header {
-    background: linear-gradient(var(--ga-accent-dark), var(--ga-accent)) !important;
-    border-right-color: var(--ga-border) !important;
-}
 /* Inline style border-right:#f9f9f9 on author/header cells */
 html.dark [style*="border-right:1px solid #f9f9f9"] {
-    border-right-color: var(--ga-border) !important;
+    border-right-color: var(--ga-bg) !important;
 }
 html.dark div.post-author {
-    background-color: var(--ga-bg-4) !important;
+    background-color: var(--ga-author-bg) !important;
     color: var(--ga-text) !important;
-    border-right: 1px solid var(--ga-border) !important;
+    border-right: 1px solid var(--ga-bg) !important;
 }
 html.dark div.post {
     background-color: var(--ga-bg-2) !important;
@@ -187,14 +209,14 @@ html.dark .post blockquote {
 /* Inline style post-author (border-right + background-color) */
 html.dark [style*="background-color: #f2f2f2"],
 html.dark [style*="background-color:#f2f2f2"] {
-    background-color: var(--ga-bg-4) !important;
+    background-color: var(--ga-author-bg) !important;
 }
 
 /* ============================================================
    AUTHOR LINKS
    ============================================================ */
 html.dark .author {
-    color: var(--ga-link) !important;
+    color: var(--ga-text) !important;
 }
 html.dark .author:hover, html.dark .author:focus {
     color: var(--ga-link-hover) !important;
@@ -288,6 +310,25 @@ html.dark .alert-danger {
     background-color: #331820 !important;
     border-color: #5a2030 !important;
     color: #e08090 !important;
+}
+
+/* ============================================================
+   ONGLETS (profil)
+   ============================================================ */
+html.dark .nav-tabs {
+    border-bottom-color: var(--ga-border) !important;
+}
+html.dark .nav-tabs > li > a:hover,
+html.dark .nav-tabs > li > a:focus {
+    background-color: var(--ga-bg-3) !important;
+    border-color: var(--ga-border) !important;
+}
+html.dark .nav-tabs > li.active > a,
+html.dark .nav-tabs > li.active > a:hover,
+html.dark .nav-tabs > li.active > a:focus {
+    background-color: var(--ga-bg) !important;
+    border-color: var(--ga-border) var(--ga-border) var(--ga-bg) !important;
+    color: var(--ga-text) !important;
 }
 
 /* ============================================================

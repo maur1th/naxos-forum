@@ -48,9 +48,9 @@
             {% csrf_token %}
             <button type="submit" style="background:none;border:0;padding:0">
             {% if conv.is_read %}
-              <img src="{% static 'img/read.png' %}" style="vertical-align:middle;padding:0 0 3px 0;">
+              {% include 'star.html' with status='read' only %}
             {% else %}
-              <img src="{% static 'img/unread.png' %}" style="vertical-align:middle;padding:0 0 3px 0;">
+              {% include 'star.html' with status='unread' only %}
             {% endif %}
             </button>
             </form>
@@ -89,8 +89,8 @@
     <h6>Légende</h6>
   </div>
   <div class="col-md-4">
-    <p class="legend"><img src="{% static 'img/unread.png' %}" style="vertical-align:middle;padding:0 5px 3px 0;"><small>Des messages non lus depuis votre dernière visite</small></p>
-    <p class="legend"><img src="{% static 'img/read.png' %}" style="vertical-align:middle;padding:0 5px 3px 0;"><small>Aucun message non lu depuis votre dernière visite</small></p>
+    <p class="legend">{% include 'star.html' with status='unread' only %}<small>Des messages non lus depuis votre dernière visite</small></p>
+    <p class="legend">{% include 'star.html' with status='read' only %}<small>Aucun message non lu depuis votre dernière visite</small></p>
   </div>
 </div>
 {% endblock %}

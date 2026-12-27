@@ -22,7 +22,7 @@
             {% for category in categories %}
             <tr>
                 <td class="vert-align">
-                    <img src="{% static category.status %}" style="vertical-align:middle;padding:0 0 3px 0;">
+                    {% include 'star.html' with status=category.status only %}
                 </td>
                 <td class="vert-align" style="height:45px">
                     <strong><a href="{% url 'forum:category' category.slug %}">{{ category.title }}</a></strong><br>
@@ -77,8 +77,8 @@
 </div>
 <div class="row legend">
     <div class="col-md-12">
-        <p class="legend"><img src="{% static 'img/unread.png' %}" style="vertical-align:middle;padding:0 5px 3px 0;"><small>De nouveaux messages depuis votre dernière visite</small></p>
-        <p class="legend"><img src="{% static 'img/read.png' %}" style="vertical-align:middle;padding:0 5px 3px 0;"><small>Aucun nouveau message depuis votre dernière visite</small></p>
+        <p class="legend">{% include 'star.html' with status='unread' only %}<small>De nouveaux messages depuis votre dernière visite</small></p>
+        <p class="legend">{% include 'star.html' with status='read' only %}<small>Aucun nouveau message depuis votre dernière visite</small></p>
     </div>
 </div>
 <div class="row">

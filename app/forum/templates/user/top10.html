@@ -34,8 +34,8 @@
     <tbody>
       {% for thread in top_views %}
       <tr>
-        <td class="text-center vert-align" style="padding:0">
-            <img src="{% static 'img/read.png' %}" style="vertical-align:middle;padding:0 0 3px 0;cursor: not-allowed">
+        <td class="text-center vert-align" style="padding:0;cursor:not-allowed">
+            {% include 'star.html' with status='read' only %}
         </td>
         {% cache 9999999 thread thread.pk %}
         <td class="vert-align">
@@ -93,8 +93,8 @@
     <tbody>
       {% for thread in top_posts %}
       <tr>
-        <td class="text-center vert-align" style="padding:0">
-            <img src="{% static 'img/read.png' %}" style="vertical-align:middle;padding:0 0 3px 0;cursor: not-allowed">
+        <td class="text-center vert-align" style="padding:0;cursor:not-allowed">
+            {% include 'star.html' with status='read' only %}
         </td>
         {% cache 9999999 thread thread.pk %}
         <td class="vert-align">

@@ -132,7 +132,7 @@ class PMListTests(QueryCountTestCase):
         self.assertIn(f'?page=last#{kept.pk}"', content)
         self.assertNotIn(reverse('pm:msg', args=[empty.pk]), content)
         self.assertIn('writer', content)
-        self.assertEqual(content.count('img/unread.png'), 1 + 1)  # + legend
+        self.assertEqual(content.count('star-unread"'), 1 + 1)  # + legend
 
 
 class CategoryListTests(QueryCountTestCase):
@@ -173,7 +173,7 @@ class CategoryListTests(QueryCountTestCase):
             CategoryTimeStamp.objects.filter(user=self.user).count(), 3)
         self.assertEqual(
             [c.status for c in response.context['categories']],
-            ['img/read.png'] * 3)
+            ['read'] * 3)
 
         latest = self.make_thread(news, 'new', posts=2)
         gone = self.make_thread(hidden, 'deleted')
@@ -182,9 +182,9 @@ class CategoryListTests(QueryCountTestCase):
 
         response = self.client.get(self.url)
         categories = {c.slug: c for c in response.context['categories']}
-        self.assertEqual(categories['news'].status, 'img/unread.png')
-        self.assertEqual(categories['empty'].status, 'img/read.png')
-        self.assertEqual(categories['hidden'].status, 'img/read.png')
+        self.assertEqual(categories['news'].status, 'unread')
+        self.assertEqual(categories['empty'].status, 'read')
+        self.assertEqual(categories['hidden'].status, 'read')
         self.assertEqual(categories['news'].thread_count, 2)
         self.assertIsNone(categories['empty'].latest_thread)
         self.assertEqual(categories['news'].latest_thread, latest)
@@ -230,7 +230,7 @@ class ThreadListTests(QueryCountTestCase):
         reset = ForumUser.objects.get(pk=self.user.pk).resetDateTime
         for t in Thread.objects.all():
             cache.delete(make_template_fragment_key(
-                'thread_status', [t.pk, self.user.pk, reset]))
+                'thread_star', [t.pk, self.user.pk, reset]))
         return self.count_queries(self.url)[0]
 
     def test_query_count_does_not_depend_on_threads(self):
@@ -266,12 +266,12 @@ class ThreadListTests(QueryCountTestCase):
 
         response = self.client.get(self.url)
         rows = {t.pk: t for t in response.context['object_list']}
-        self.assertEqual(rows[long.pk].status, 'img/unread.png')
+        self.assertEqual(rows[long.pk].status, 'unread')
         self.assertEqual(rows[long.pk].page, 2)
         self.assertEqual(rows[long.pk].bookmark.pk, posts[31].pk)
-        self.assertEqual(rows[mine.pk].status, 'img/read_contributor.png')
+        self.assertEqual(rows[mine.pk].status, 'read_contributor')
         self.assertIsNone(rows[mine.pk].bookmark)
-        self.assertEqual(rows[fresh.pk].status, 'img/unread.png')
+        self.assertEqual(rows[fresh.pk].status, 'unread')
         self.assertEqual((rows[fresh.pk].bookmark, rows[fresh.pk].page),
                          (True, 1))
         content = response.content.decode()

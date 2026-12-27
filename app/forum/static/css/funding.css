@@ -9,11 +9,11 @@
     --expense: #f47230;
 }
 html.dark .funding {
-    --surface: #22262e;
-    --ink: #d4d8e0;
-    --muted: #9aa3b0;
-    --grid: #313744;
-    --axis: #4a5162;
+    --surface: #262626;
+    --ink: #d6d6d6;
+    --muted: #a3a3a3;
+    --grid: #303030;
+    --axis: #4d4d4d;
     --income: #338ced;
     --expense: #e76624;
 }

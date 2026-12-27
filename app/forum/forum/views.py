@@ -124,7 +124,7 @@ class ThreadStatusMixin(object):
             else:
                 unread_items = t.modified > user.resetDateTime
             key = make_template_fragment_key(
-                'thread_status', [t.pk, user.pk, user.resetDateTime])
+                'thread_star', [t.pk, user.pk, user.resetDateTime])
             cached = cache.get('read_status/{}/{}'.format(user.id, t.id))
             # check whether additional calculation is needed
             if key in cache and \
@@ -174,7 +174,7 @@ class ThreadStatusMixin(object):
                 cache.set(
                     'read_status/{}/{}'.format(user.id, t.id), 'read', None
                 )
-            t.status = 'img/{}.png'.format(status)
+            t.status = status
         return context
 
 
@@ -243,9 +243,9 @@ class CategoryView(LoginRequiredMixin, ListView):
                     c.latest_thread.latest_post_id)
             # compute and add read/unread status to category object
             latest = c.latest_thread and c.latest_thread.modified
-            c.status = 'img/{}.png'.format(
-                "unread" if latest and latest > timestamps[c.pk]
-                else "read")
+            c.status = (
+                'unread' if latest and latest > timestamps[c.pk]
+                else 'read')
         return context
 
 

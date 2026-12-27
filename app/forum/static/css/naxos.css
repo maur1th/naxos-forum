@@ -145,6 +145,23 @@ a.category:hover {
 .fake-link {
     cursor: pointer;
 }
+@media (max-width: 767px) {
+    /* The panels sit above the text field: scroll inside them */
+    #smileys-panel,
+    #all-smileys-panel {
+        float: none;
+        max-height: 195px;
+        overflow-y: auto;
+        padding: 0;
+    }
+    #all-smileys-panel {
+        max-height: 240px;
+    }
+    /* iOS zooms in on focused fields with a font smaller than 16px */
+    .form-control {
+        font-size: 16px;
+    }
+}
 /* Image alignment in posts */
 .post-content img {
     vertical-align:bottom;

@@ -55,26 +55,43 @@
 
   function togglePanel(shown) {
     $('#show-smileys').toggleClass('active', shown);
-    $main.toggleClass('col-xs-7', shown).toggleClass('col-xs-12', !shown);
+    $main.toggleClass('col-sm-7', shown);
     $panel.toggle(shown);
   }
 
   // Quick replies have no #main column: the panel is below, at full width
   if (!$main.length) {
-    $panel.removeClass('col-xs-5').addClass('col-xs-12').find('br').remove();
+    $panel.removeClass('col-sm-5').find('br').remove();
   }
   togglePanel($panel.is('[data-shown]'));
+
+  // On phones the panels go between the toolbar and the text field, instead of
+  // below the form. Same breakpoint as Bootstrap's xs.
+  var phone = window.matchMedia('(max-width: 767px)');
+  var $home = $('<span hidden></span>').insertBefore($panel);
+  function placePanels() {
+    $panel.add($allPanel).insertAfter(phone.matches ? '#upload-image-input' : $home);
+  }
+  placePanels();
+  phone.addListener(placePanels);
+
+  // On phones, focusing opens the keyboard over the smileys
+  function focusText() {
+    if (!phone.matches) {
+      $text.focus();
+    }
+  }
 
   $('#show-smileys').click(function () {
     togglePanel(!$(this).hasClass('active'));
     $('#show-all-smileys').removeClass('active');
     $allPanel.hide();
-    $text.focus();
+    focusText();
   });
   $('#show-all-smileys').click(function () {
     $(this).toggleClass('active');
     $allPanel.toggle();
-    $text.focus();
+    focusText();
   });
 
   // Add smileys to message

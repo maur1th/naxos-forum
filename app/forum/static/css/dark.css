@@ -388,6 +388,16 @@ html.dark .modal-header {
 html.dark .modal-footer {
     border-top-color: var(--ga-border) !important;
 }
+/* Croix de fermeture : noire à 20 % dans Bootstrap */
+html.dark .close {
+    color: var(--ga-text);
+    opacity: .5;
+    text-shadow: none;
+}
+html.dark .close:hover,
+html.dark .close:focus {
+    opacity: .8;
+}
 
 /* ============================================================
    CODE & PRE
@@ -439,6 +449,19 @@ html.dark .popover.left > .arrow { border-left-color: var(--ga-border) !importan
 html.dark .popover.left > .arrow:after { border-left-color: var(--ga-bg-2) !important; }
 html.dark .popover.right > .arrow { border-right-color: var(--ga-border) !important; }
 html.dark .popover.right > .arrow:after { border-right-color: var(--ga-bg-2) !important; }
+
+/* ============================================================
+   SUGGESTIONS DE PSEUDOS (@) — user_autocomplete.html
+   ============================================================ */
+html.dark .floatype {
+    background: var(--ga-bg-2);
+    border-color: var(--ga-border);
+    box-shadow: 2px 2px 2px rgba(0, 0, 0, .4);
+}
+html.dark .floatype-item:hover,
+html.dark .floatype-sel {
+    background: var(--ga-bg-4);
+}
 
 /* ============================================================
    WELL

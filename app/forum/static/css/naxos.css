@@ -85,6 +85,12 @@ textarea {
   display: flex;
   flex-direction: column;
 }
+@media (max-width: 767px) {
+  /* Flex items shrink to their content: keep stacked columns full width */
+  .row.equal-divs > [class*='col-sm-'] {
+    width: 100%;
+  }
+}
 /* Thread specific view */
 .thread-icon {
     float: left;

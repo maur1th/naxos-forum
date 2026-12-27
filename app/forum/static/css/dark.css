@@ -4,6 +4,8 @@
    Porté depuis le userscript Tampermonkey "GeekAttitude — Mode Sombre".
    Toutes les règles sont préfixées par `html.dark` afin de rester
    totalement inertes tant que le thème sombre n'est pas activé.
+   Ne changer que des couleurs : passer d'un thème à l'autre ne doit
+   rien déplacer.
    ============================================================ */
 
 /* ============================================================
@@ -115,7 +117,6 @@ html.dark .dropdown-menu .divider {
    ============================================================ */
 html.dark .breadcrumb {
     background-color: var(--ga-bg-2) !important;
-    border: 1px solid var(--ga-border) !important;
 }
 html.dark .breadcrumb > li + li::before {
     color: var(--ga-text-muted) !important;
@@ -195,7 +196,7 @@ html.dark [style*="border-right:1px solid #f9f9f9"] {
 html.dark div.post-author {
     background-color: var(--ga-author-bg) !important;
     color: var(--ga-text) !important;
-    border-right: 1px solid var(--ga-bg) !important;
+    border-right-color: var(--ga-bg) !important;
 }
 html.dark div.post {
     background-color: var(--ga-bg-2) !important;
@@ -461,18 +462,8 @@ html.dark .post-content u.user-tag {
     border-bottom-color: var(--ga-text-muted) !important;
     color: var(--ga-link) !important;
 }
-/* Scrollbar (navigateurs WebKit/Blink) */
-html.dark ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
-}
-html.dark ::-webkit-scrollbar-track {
-    background: var(--ga-bg) !important;
-}
-html.dark ::-webkit-scrollbar-thumb {
-    background: var(--ga-bg-4) !important;
-    border-radius: 5px;
-}
-html.dark ::-webkit-scrollbar-thumb:hover {
-    background: var(--ga-accent) !important;
+/* Barre de défilement : couleurs seulement. Une autre largeur que celle du
+   thème clair décalerait toute la page. */
+html.dark {
+    scrollbar-color: #4d4d4d var(--ga-bg);
 }

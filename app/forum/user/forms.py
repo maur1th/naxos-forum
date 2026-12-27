@@ -216,8 +216,8 @@ class UpdateUserForm(UniqueEmailMixin, forms.ModelForm):
                   'showLogosOnSmartphone', 'birthday', 'birthdayVisible')
         help_texts = {
             'birthdayVisible': (
-                "Le jour de votre anniversaire, votre pseudonyme apparaît "
-                "dans la barre de navigation."),
+                "La date apparaît dans la liste des membres et, le jour "
+                "venu, votre pseudonyme dans la barre de navigation."),
         }
 
 

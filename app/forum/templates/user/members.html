@@ -18,11 +18,13 @@
 {# Content #}
 <div style="padding-top:20px">
     <h3>Utilisateurs actifs ({{ active_users|length }})</h3>
+    <div class="table-responsive">
     <table class="table table-condensed">
         <thead>
         <tr>
-            <th class="col-xs-5">Pseudonyme</th>
-            <th class="col-xs-3 text-center">Enregistré depuis le</th>
+            <th class="col-xs-4">Pseudonyme</th>
+            <th class="col-xs-2 text-center">Enregistré depuis le</th>
+            <th class="col-xs-2 text-center">Anniversaire</th>
             <th class="col-xs-3 text-center">E-mail</th>
             <th class="col-xs-1 text-center">Site web</th>
         </tr>
@@ -47,6 +49,11 @@
                     {{ member.date_joined|date:'d/m/Y' }}
                 </td>
                 <td class="text-center">
+                {% if member.birthdayVisible %}
+                    {{ member.birthday_date|date:'j F' }}
+                {% endif %}
+                </td>
+                <td class="text-center">
                 {% if member.emailVisible %}
                     {{ member.email }}
                 {% endif %}
@@ -60,14 +67,17 @@
         {% endfor %}
         </tbody>
     </table>
+    </div>
 </div>
 <div style="padding-top:20px">
     <h3>Utilisateurs inactifs ({{ inactive_users|length }})</h3>
+    <div class="table-responsive">
     <table class="table table-condensed">
         <thead>
         <tr>
-            <th class="col-xs-5">Pseudonyme</th>
-            <th class="col-xs-3 text-center">Enregistré depuis le</th>
+            <th class="col-xs-4">Pseudonyme</th>
+            <th class="col-xs-2 text-center">Enregistré depuis le</th>
+            <th class="col-xs-2 text-center">Anniversaire</th>
             <th class="col-xs-3 text-center">E-mail</th>
             <th class="col-xs-1 text-center">Site web</th>
         </tr>
@@ -84,6 +94,11 @@
                     {{ member.date_joined|date:'d/m/Y' }}
                 </td>
                 <td class="text-center">
+                {% if member.birthdayVisible %}
+                    {{ member.birthday_date|date:'j F' }}
+                {% endif %}
+                </td>
+                <td class="text-center">
                 {% if member.emailVisible %}
                     {{ member.email }}
                 {% endif %}
@@ -97,5 +112,6 @@
         {% endfor %}
         </tbody>
     </table>
+    </div>
 </div>
 {% endblock %}

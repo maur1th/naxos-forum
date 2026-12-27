@@ -93,6 +93,32 @@ textarea {
     margin-left: 20px;
     word-break: break-all;
 }
+/* Read status stars (templates/star.html) */
+.star {
+    vertical-align: middle;
+    margin-bottom: 3px;
+    stroke-width: .7;
+    stroke-linejoin: round;
+}
+p.legend .star {
+    margin-right: 5px;
+}
+.star-unread {
+    fill: #e00000;
+    stroke: #9e0000;
+}
+.star-unread_contributor {
+    fill: #3374b7;
+    stroke: #2a547e;
+}
+.star-read {
+    fill: #f5f5f5;
+    stroke: #999;
+}
+.star-read_contributor {
+    fill: #a2a2a2;
+    stroke: #878787;
+}
 /* Post specific view */
 .breadcrumb {
     word-break: break-all;

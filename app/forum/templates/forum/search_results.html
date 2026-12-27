@@ -30,12 +30,13 @@
       {% for thread in object_list %}
       <tr>
         <td class="text-center vert-align" style="padding:0">
-        {% cache 9999999 thread_status thread.pk user.pk user.resetDateTime %}
+        {% cache 9999999 thread_star thread.pk user.pk user.resetDateTime %}
         {% if thread.bookmark %}
           <a href="{% url 'forum:thread' thread.category.slug thread.slug %}?page={{ thread.page }}#{{ thread.bookmark.pk }}">
-          <img src="{% static thread.status %}" style="vertical-align:middle;padding:0 0 3px 0;">
+          {% include 'star.html' with status=thread.status only %}
+          </a>
         {% else %}
-          <img src="{% static thread.status %}" style="vertical-align:middle;padding:0 0 3px 0;">
+          {% include 'star.html' with status=thread.status only %}
         {% endif %}
         {% endcache %}
         </td>

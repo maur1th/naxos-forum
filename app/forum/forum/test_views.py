@@ -168,7 +168,7 @@ class DeletedThreadTests(TestCase):
             modified=timezone.now() + datetime.timedelta(days=1))
         r = self.client.get(reverse('forum:top'))
         status = {c.pk: c.status for c in r.context['categories']}
-        self.assertEqual(status[self.cat.pk], 'img/read.png')
+        self.assertEqual(status[self.cat.pk], 'read')
 
 
 class PreviewOwnershipTests(TestCase):

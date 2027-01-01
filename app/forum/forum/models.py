@@ -170,8 +170,11 @@ class Post(CachedAuthorModel):
     def save(self, *args, **kwargs):
         self.thread.contributors.add(self.author)
         if self.pk is None:  # Which means this is a new post, not an edit
+            # Only touch `modified`: self.thread may be out of date. The thread
+            # cache is cleared by update_post_thread_cache.
             self.thread.modified = self.created
-            self.thread.save()
+            Thread.objects.filter(pk=self.thread.pk).update(
+                modified=self.created)
         super().save(*args, **kwargs)
 
     @property

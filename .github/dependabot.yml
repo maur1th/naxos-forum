@@ -6,6 +6,13 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 10
+    ignore:
+      # Stay on the 5.2 LTS (supported to April 2028). Patch releases still come.
+      - dependency-name: "django"
+        versions: [">=5.3"]
+      # django-uuslug 3 requires python-slugify <10. Drop this once it allows 10.
+      - dependency-name: "python-slugify"
+        versions: [">=10"]
     groups:
       python-forum:
         patterns:

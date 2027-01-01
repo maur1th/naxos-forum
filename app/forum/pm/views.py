@@ -6,7 +6,7 @@ from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.decorators import login_required
-from django.db.models import Count, OuterRef, Q, Subquery
+from django.db.models import Count, F, OuterRef, Q, Subquery
 
 from user.models import ForumUser
 from .models import Conversation, Message
@@ -16,9 +16,8 @@ from .forms import ConversationForm, MessageForm
 # Helper stuff
 def pm_counter(request, c):
     """Increment conversation recipient's pm counter"""
-    for recipient in c.participants.exclude(pk=request.user.pk):
-        recipient.pmUnreadCount += 1
-        recipient.save()
+    c.participants.exclude(pk=request.user.pk).update(
+        pmUnreadCount=F('pmUnreadCount') + 1)
 
 
 # PM views
@@ -28,8 +27,9 @@ class PMTopView(LoginRequiredMixin, ListView):
     paginate_orphans = 2
 
     def get_queryset(self):
-        self.request.user.pmUnreadCount = 0
-        self.request.user.save()
+        self.request.user.pmUnreadCount = 0  # For the alert of this page
+        ForumUser.objects.filter(pk=self.request.user.pk).update(
+            pmUnreadCount=0)
         messages = Message.objects.filter(conversation=OuterRef('pk'))\
             .order_by('-created')
         return Conversation.objects\

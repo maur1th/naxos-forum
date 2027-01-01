@@ -85,9 +85,9 @@ class PMListTests(QueryCountTestCase):
 
     def test_query_count_does_not_depend_on_conversations(self):
         self.add_conversations(2)
-        self.assertEqual(self.warm_count(self.url), 8)
+        self.assertEqual(self.warm_count(self.url), 7)
         self.add_conversations(8)
-        self.assertEqual(self.warm_count(self.url), 8)
+        self.assertEqual(self.warm_count(self.url), 7)
 
     def test_most_recent_conversation_first(self):
         convs = [self.conversation() for _ in range(3)]

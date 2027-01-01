@@ -288,8 +288,13 @@ class PostView(LoginRequiredMixin, CategoryReadMixin, ListView):
         # (so no incr), if None, post has never been visited (so incr)
         increment = self.thread.modified > b if b else True
         if increment:
-            self.thread.viewCount += 1  # Increment views
-            self.thread.save()
+            # update() leaves the other columns alone: a reply may have bumped
+            # the thread since it was loaded
+            Thread.objects.filter(pk=self.thread.pk).update(
+                viewCount=F('viewCount') + 1)
+            # The thread list shows the count, and update() sends no signal
+            cache.delete(make_template_fragment_key(
+                'thread', [self.thread.pk]))
         # Update thread's bookmark
         Bookmark.objects.update_or_create(
             user=request.user, thread=self.thread)
@@ -510,7 +515,8 @@ class ResetBookmarks(LoginRequiredMixin, View):
                 .update(timestamp=timezone.now())
             # record resetDateTime on user
             request.user.resetDateTime = timezone.now()
-            request.user.save()
+            ForumUser.objects.filter(pk=request.user.pk).update(
+                resetDateTime=request.user.resetDateTime)
             # delete cached bookmarks & force re-cache
             cache.delete('bookmark/{}'.format(request.user.pk))
             request.user.cached_bookmarks
@@ -524,8 +530,8 @@ class DeleteThread(LoginRequiredMixin, View):
         if t.author != request.user or not t.personal:
             raise PermissionDenied
         else:
-            t.visible = False
-            t.save()
+            Thread.objects.filter(pk=t.pk).update(visible=False)
+            cache.delete(make_template_fragment_key('thread', [t.pk]))
             return HttpResponseRedirect(
                 reverse('forum:category', kwargs={'category_slug': t.category}))
 
@@ -702,8 +708,9 @@ class UserMentionsView(LoginRequiredMixin, ListView):
             .filter(mentions__user=self.request.user, thread__visible=True)\
             .select_related('author', 'thread__category')\
             .order_by("-mentions__pk")
-        self.request.user.newMention = False
-        self.request.user.save()
+        self.request.user.newMention = False  # For the navbar of this page
+        ForumUser.objects.filter(pk=self.request.user.pk).update(
+            newMention=False)
         return results
 
     def get_context_data(self, **kwargs):
